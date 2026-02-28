@@ -1,0 +1,17 @@
+{
+  "_comment": "Pas dit aan voor jullie specifieke campagne. Laat arrays leeg [] om alles te tonen.",
+  "enabledClasses": [],
+  "enabledSpellSchools": [],
+  "enabledSpecies": [],
+  "enabledBackgrounds": [],
+  "optionalRules": {
+    "feats": true,
+    "multiclassing": false,
+    "actionSurge": true
+  },
+  "ui": {
+    "language": "nl",
+    "defaultTheme": "light",
+    "showLevelUpWizard": true
+  }
+}

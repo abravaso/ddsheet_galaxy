@@ -1,0 +1,206 @@
+{
+  "Barbarian": {
+    "hitDie": "d12",
+    "spellcasting": null,
+    "savingThrows": [
+      "STR",
+      "CON"
+    ],
+    "subclassLevel": 3,
+    "subclasses": [
+      "Path of the Berserker",
+      "Path of the Wild Heart",
+      "Path of the World Tree",
+      "Path of the Zealot"
+    ]
+  },
+  "Bard": {
+    "hitDie": "d8",
+    "spellcasting": {
+      "type": "full",
+      "ability": "CHA"
+    },
+    "savingThrows": [
+      "DEX",
+      "CHA"
+    ],
+    "subclassLevel": 3,
+    "subclasses": [
+      "College of Dance",
+      "College of Glamour",
+      "College of Lore",
+      "College of Valor"
+    ]
+  },
+  "Cleric": {
+    "hitDie": "d8",
+    "spellcasting": {
+      "type": "full",
+      "ability": "WIS"
+    },
+    "savingThrows": [
+      "WIS",
+      "CHA"
+    ],
+    "subclassLevel": 3,
+    "subclasses": [
+      "Life Domain",
+      "Light Domain",
+      "Trickery Domain",
+      "War Domain"
+    ]
+  },
+  "Druid": {
+    "hitDie": "d8",
+    "spellcasting": {
+      "type": "full",
+      "ability": "WIS"
+    },
+    "savingThrows": [
+      "INT",
+      "WIS"
+    ],
+    "subclassLevel": 2,
+    "subclasses": [
+      "Circle of the Land",
+      "Circle of the Moon",
+      "Circle of the Sea",
+      "Circle of the Stars"
+    ]
+  },
+  "Fighter": {
+    "hitDie": "d10",
+    "spellcasting": null,
+    "savingThrows": [
+      "STR",
+      "CON"
+    ],
+    "subclassLevel": 3,
+    "subclasses": [
+      "Battle Master",
+      "Champion",
+      "Eldritch Knight",
+      "Psi Warrior"
+    ]
+  },
+  "Monk": {
+    "hitDie": "d8",
+    "spellcasting": null,
+    "savingThrows": [
+      "STR",
+      "DEX"
+    ],
+    "subclassLevel": 3,
+    "subclasses": [
+      "Warrior of Mercy",
+      "Warrior of Shadow",
+      "Warrior of the Elements",
+      "Warrior of the Open Hand"
+    ]
+  },
+  "Paladin": {
+    "hitDie": "d10",
+    "spellcasting": {
+      "type": "half",
+      "ability": "CHA"
+    },
+    "savingThrows": [
+      "WIS",
+      "CHA"
+    ],
+    "subclassLevel": 3,
+    "subclasses": [
+      "Oath of Devotion",
+      "Oath of Glory",
+      "Oath of the Ancients",
+      "Oath of Vengeance"
+    ]
+  },
+  "Ranger": {
+    "hitDie": "d10",
+    "spellcasting": {
+      "type": "half",
+      "ability": "WIS"
+    },
+    "savingThrows": [
+      "STR",
+      "DEX"
+    ],
+    "subclassLevel": 3,
+    "subclasses": [
+      "Beast Master",
+      "Fey Wanderer",
+      "Gloom Stalker",
+      "Hunter"
+    ]
+  },
+  "Rogue": {
+    "hitDie": "d8",
+    "spellcasting": null,
+    "savingThrows": [
+      "DEX",
+      "INT"
+    ],
+    "subclassLevel": 3,
+    "subclasses": [
+      "Arcane Trickster",
+      "Assassin",
+      "Soulknife",
+      "Thief"
+    ]
+  },
+  "Sorcerer": {
+    "hitDie": "d6",
+    "spellcasting": {
+      "type": "full",
+      "ability": "CHA"
+    },
+    "savingThrows": [
+      "CON",
+      "CHA"
+    ],
+    "subclassLevel": 3,
+    "subclasses": [
+      "Aberrant Sorcery",
+      "Clockwork Sorcery",
+      "Draconic Sorcery",
+      "Wild Magic Sorcery"
+    ]
+  },
+  "Warlock": {
+    "hitDie": "d8",
+    "spellcasting": {
+      "type": "pact",
+      "ability": "CHA"
+    },
+    "savingThrows": [
+      "WIS",
+      "CHA"
+    ],
+    "subclassLevel": 3,
+    "subclasses": [
+      "Archfey Patron",
+      "Celestial Patron",
+      "Fiend Patron",
+      "Great Old One Patron"
+    ]
+  },
+  "Wizard": {
+    "hitDie": "d6",
+    "spellcasting": {
+      "type": "full",
+      "ability": "INT"
+    },
+    "savingThrows": [
+      "INT",
+      "WIS"
+    ],
+    "subclassLevel": 3,
+    "subclasses": [
+      "Abjurer",
+      "Diviner",
+      "Evoker",
+      "Illusionist"
+    ]
+  }
+}

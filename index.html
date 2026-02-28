@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>D&D 2024 Character Sheet — Galaxy</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2a2418">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="D&D Sheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div>
+    <h1 id="header-name">D&amp;D Character <span id="header-subtitle">Level <span id="header-level">1</span></span></h1>
+  </div>
+  <div class="header-actions">
+    <button class="btn-icon" onclick="openDiceQuick()" title="Dobbelstenen">&#x1F3B2;</button>
+    <button class="btn-icon" onclick="openSettings()" title="Instellingen">&#x2699;&#xFE0F;</button>
+    <button id="beginner-toggle-btn" onclick="toggleBeginnerMode()" title="Wissel tussen Beginner en Gevorderd" style="font-family:var(--font-display);font-size:0.6rem;letter-spacing:0.06em;padding:5px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface2);cursor:pointer;color:var(--text-muted);transition:all 0.2s;">&#x1F393; <span class="btn-mode-label">Beginner</span></button>
+    <button class="btn-header-save" onclick="saveToFile()" title="Karakter opslaan als JSON bestand">&#x1F4BE; <span class="btn-label">Opslaan</span></button>
+    <button class="btn-header-load" onclick="loadFromFile()" title="Karakter laden vanuit JSON bestand">&#x1F4C2; <span class="btn-label">Laden</span></button>
+    <button class="btn-icon" onclick="window.print()" title="Afdrukken / Opslaan als PDF">&#x1F5A8;&#xFE0F;</button>
+  </div>
+</header>
+
+<!-- TABS -->
+<nav class="tabs-nav">
+  <button class="tab-btn active" data-tab="stats" onclick="switchTab('stats')">&#x1F4CA; Stats</button>
+  <button class="tab-btn" data-tab="combat" onclick="switchTab('combat')">&#x2694;&#xFE0F; Combat</button>
+  <button class="tab-btn" data-tab="spells" id="tab-btn-spells" onclick="switchTab('spells')">&#x2728; Spreuken</button>
+  <button class="tab-btn" data-tab="inventory" onclick="switchTab('inventory')">&#x1F392; Inventory</button>
+  <button class="tab-btn" data-tab="features" onclick="switchTab('features')">&#x1F31F; Features</button>
+  <button class="tab-btn" data-tab="dice" onclick="switchTab('dice')">&#x1F3B2; Dice</button>
+  <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">&#x1F4DD; Notities</button>
+  <button class="tab-btn" data-tab="levelup" onclick="switchTab('levelup')">&#x2B06;&#xFE0F; Level Up</button>
+</nav>
+
+<main class="main-content">
+
+<!-- Validatie banner -->
+<div id="validation-banner" style="display:none;"></div>
+
+<!-- === TAB: STATS === -->
+<div id="tab-stats" class="tab-panel active">
+
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <div class="card-title" style="margin-bottom:0;">Karakter Info</div>
+      <button onclick="refreshCharacterData()" class="btn" style="background:var(--accent);color:white;border-color:var(--accent);font-size:0.65rem;padding:6px 12px;" title="Herlaad klasse features, species traits en combat tracker">&#x1F504; Refresh</button>
+    </div>
+    <div class="grid-2">
+      <div>
+        <div style="font-size:0.75rem;color:var(--text-muted);font-family:var(--font-display);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:2px;">Naam</div>
+        <input class="editable" id="char-name" value="" placeholder="Karakternaam..." oninput="updateHeader();saveData();renderValidation()">
+      </div>
+      <div>
+        <div style="font-size:0.75rem;color:var(--text-muted);font-family:var(--font-display);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:2px;">Level</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span id="char-level-display" style="font-family:var(--font-display);font-size:1.3rem;font-weight:700;min-width:30px;text-align:center;">1</span>
+          <button class="btn" onclick="switchTab('levelup')" style="font-size:0.65rem;padding:3px 10px;">&#x2B06;&#xFE0F; Level Up</button>
+          <span style="font-family:var(--font-body);font-size:0.85rem;color:var(--text-muted);">Prof: <strong id="prof-bonus">+2</strong> <span class="edu-tip" data-tip="Proficiency Bonus wordt bij elke vaardigheid opgeteld waar je proficient in bent. Stijgt automatisch met je level.">?</span></span>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:0.75rem;color:var(--text-muted);font-family:var(--font-display);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:2px;">Klasse (2024 PHB)</div>
+        <select class="editable" id="char-class" onchange="onClassChange(this.value)" style="border:1px solid var(--border);border-radius:4px;padding:4px 8px;background:var(--surface);font-size:1rem;">
+          <option value="">&mdash; Kies klasse &mdash;</option>
+        </select>
+      </div>
+      <div>
+        <div style="font-size:0.75rem;color:var(--text-muted);font-family:var(--font-display);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:2px;">Subklasse</div>
+        <select class="editable" id="char-subclass" onchange="state.charSubclass=this.value;onSubclassChange(this.value);saveData()" style="border:1px solid var(--border);border-radius:4px;padding:4px 8px;background:var(--surface);font-size:1rem;">
+          <option value="">&mdash; Kies eerst klasse &mdash;</option>
+        </select>
+      </div>
+      <div>
+        <div style="font-size:0.75rem;color:var(--text-muted);font-family:var(--font-display);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:2px;">Species (2024 PHB)</div>
+        <select class="editable" id="char-species" onchange="onSpeciesChange(this.value)" style="border:1px solid var(--border);border-radius:4px;padding:4px 8px;background:var(--surface);font-size:1rem;">
+          <option value="">&mdash; Kies species &mdash;</option>
+        </select>
+      </div>
+      <div>
+        <div style="font-size:0.75rem;color:var(--text-muted);font-family:var(--font-display);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:2px;">Achtergrond (2024 PHB)</div>
+        <select class="editable" id="char-background" onchange="onBackgroundChange(this.value)" style="border:1px solid var(--border);border-radius:4px;padding:4px 8px;background:var(--surface);font-size:1rem;">
+          <option value="">&mdash; Kies achtergrond &mdash;</option>
+        </select>
+      </div>
+      <div>
+        <div style="font-size:0.75rem;color:var(--text-muted);font-family:var(--font-display);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:2px;">Uitlijning</div>
+        <input class="editable" id="char-alignment" value="" placeholder="Bijv. Chaotic Good..." oninput="saveData()">
+      </div>
+      <div>
+        <div style="font-size:0.75rem;color:var(--text-muted);font-family:var(--font-display);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:2px;">Speler</div>
+        <input class="editable" id="char-player" value="" placeholder="Jouw naam..." oninput="saveData()">
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;margin-top:12px;">
+      <div class="stat-block" id="ac-stat-block">
+        <div class="stat-label">Armor Class</div>
+        <div class="stat-score" style="display:flex;align-items:center;justify-content:center;gap:4px;">
+          <span id="disp-ac" style="font-size:1.8rem;font-family:var(--font-display);font-weight:700;">10</span>
+          <span id="ac-effect-badge" style="display:none;font-family:var(--font-display);font-size:0.75rem;color:var(--accent-gold);font-weight:700;" title="Effectieve AC met active effects"></span>
+        </div>
+        <div style="margin-top:4px;">
+          <select id="armor-select" onchange="onArmorChange(this.value)" style="width:100%;font-family:var(--font-body);font-size:0.72rem;border:1px solid var(--border);border-radius:4px;padding:2px 4px;background:var(--surface);color:var(--text);cursor:pointer;">
+            <option value="">— Kies armor —</option>
+            <optgroup label="Light Armor">
+              <option value="Padded">Padded (11+DEX)</option>
+              <option value="Leather">Leather (11+DEX)</option>
+              <option value="Studded Leather">Studded Leather (12+DEX)</option>
+            </optgroup>
+            <optgroup label="Medium Armor">
+              <option value="Hide">Hide (12+DEX max 2)</option>
+              <option value="Chain Shirt">Chain Shirt (13+DEX max 2)</option>
+              <option value="Scale Mail">Scale Mail (14+DEX max 2)</option>
+              <option value="Breastplate">Breastplate (14+DEX max 2)</option>
+              <option value="Half Plate">Half Plate (15+DEX max 2)</option>
+            </optgroup>
+            <optgroup label="Heavy Armor">
+              <option value="Ring Mail">Ring Mail (14)</option>
+              <option value="Chain Mail">Chain Mail (16, STR 13)</option>
+              <option value="Splint">Splint (17, STR 15)</option>
+              <option value="Plate">Plate (18, STR 15)</option>
+            </optgroup>
+            <optgroup label="Geen Armor">
+              <option value="Ongewapend">Ongewapend (10+DEX)</option>
+            </optgroup>
+          </select>
+          <label style="display:flex;align-items:center;justify-content:center;gap:5px;margin-top:4px;font-family:var(--font-body);font-size:0.72rem;cursor:pointer;">
+            <input type="checkbox" id="shield-checkbox" onchange="onArmorChange(document.getElementById('armor-select').value)" style="width:14px;height:14px;cursor:pointer;">
+            🛡️ Schild (+2 AC)
+          </label>
+          <div id="armor-warning" style="display:none;margin-top:4px;font-family:var(--font-body);font-size:0.68rem;color:var(--danger);line-height:1.3;"></div>
+          <div id="ac-feat-note" class="feat-bonus-badge" style="display:none;margin-top:2px;"></div>
+        </div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-label">Initiative</div>
+        <div class="stat-score" id="disp-init" title="Initiative = DEX modifier">&mdash;</div>
+        <div id="init-feat-badge" class="feat-bonus-badge" style="display:none;"></div>
+        <div style="font-size:0.55rem;color:var(--text-muted);font-family:var(--font-display);margin-top:2px;">DEX MOD</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-label">Speed</div>
+        <div class="stat-score"><input type="number" class="editable-number" id="stat-speed" value="30" min="0" pattern="[0-9]*" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,'');saveData()" style="width:55px;font-size:1.3rem;"> <span style="font-size:0.7rem;color:var(--text-muted);">ft</span></div>
+        <div id="speed-feat-badge" class="feat-bonus-badge" style="display:none;"></div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-label">HP Max</div>
+        <div class="stat-score"><input type="number" class="editable-number" id="stat-hp-max" value="8" min="1" pattern="[0-9]*" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,'');updateHP();saveData()" style="width:55px;font-size:1.3rem;"></div>
+        <div id="hp-feat-badge" class="feat-bonus-badge" style="display:none;"></div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-label">Temp HP</div>
+        <div class="stat-score"><input type="number" class="editable-number" id="stat-temp-hp" value="0" min="0" pattern="[0-9]*" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,'');state.tempHp=parseInt(this.value)||0;refreshHPDisplay();saveData()" style="width:55px;font-size:1.3rem;"></div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-label">Hit Dice</div>
+        <div class="stat-score" id="hit-dice-display" style="font-size:1rem;padding-top:4px;cursor:default;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Ability Scores</div>
+    <div class="grid-3" id="ability-scores-grid"></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">
+        <span>Skills <span class="edu-tip" data-tip="Klik op een skill om direct te rollen! De bonus is je ability modifier + proficiency (als je proficient bent).">?</span></span>
+        <button onclick="cycleSkillSort(this)" id="skill-sort-btn" style="font-family:var(--font-display);font-size:0.55rem;letter-spacing:0.08em;padding:2px 7px;border:1px solid var(--border);border-radius:3px;background:var(--surface2);cursor:pointer;color:var(--text-muted);" title="Sorteer">A&#x2193;</button>
+      </div>
+      <div class="prof-legend">
+        <div class="prof-legend-item"><div class="prof-dot p"></div> Proficient</div>
+        <div class="prof-legend-item"><div class="prof-dot e"></div> Expert</div>
+      </div>
+      <div id="skills-list"></div>
+    </div>
+    <div>
+      <div class="card" data-advanced>
+        <div class="card-title">Saving Throws <span class="edu-tip" data-tip="Saving throws beschermen je tegen spreuken en gevaren. De DM geeft een DC op; jij rolt 1d20 + bonus. Gelijk aan of boven DC = succes.">?</span></div>
+        <div id="saves-list"></div>
+      </div>
+      <div class="card" style="margin-top:12px;">
+        <div class="card-title">Passieve Scores <span class="edu-tip" data-tip="Passieve scores worden gebruikt als je niet actief zoekt. De DM vergelijkt verborgen DC's tegen jouw passieve score. Hoger = je merkt meer op zonder te zoeken.">?</span></div>
+        <div id="passive-scores" style="display:flex;gap:8px;flex-wrap:nowrap;justify-content:center;overflow:hidden;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- === TAB: COMBAT === -->
+<div id="tab-combat" class="tab-panel">
+
+  <div class="beginner-banner">🎓 Beginner-modus — sommige geavanceerde opties zijn verborgen. Klik <strong>Beginner</strong> rechtsboven om alles te zien.</div>
+
+  <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+    <button class="rest-btn rest-short" onclick="doShortRest()">&#x1F31E; Short Rest</button>
+    <button class="rest-btn rest-long" onclick="doLongRest()">&#x1F319; Long Rest</button>
+  </div>
+
+  <!-- 0a. ACTIE-ECONOMIE TRACKER — altijd zichtbaar tijdens gevecht -->
+  <div class="card" id="action-economy-card">
+    <div class="card-title" style="justify-content:space-between;">
+      <span>&#x23F1;&#xFE0F; Beurt</span>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="btn" data-advanced style="font-size:0.6rem;padding:4px 10px;border-color:var(--accent-gold);color:var(--accent-gold);" onclick="toggleWatKanIkDoen()" id="wat-kan-toggle-btn" title="Toon overzicht van beschikbare opties">&#x1F4CB; Wat kan ik doen?</button>
+        <button class="btn" style="font-size:0.6rem;padding:4px 10px;" onclick="resetActionEconomy()" title="Reset voor volgende beurt">&#x21BA; Volgende beurt</button>
+      </div>
+    </div>
+    <div id="action-economy-grid"></div>
+    <div id="wat-kan-ik-doen" style="display:none;margin-top:12px;border-top:1px solid var(--border);padding-top:12px;"></div>
+  </div>
+
+  <!-- 0b. INITIATIVE TRACKER -->
+  <div class="card" id="initiative-card">
+    <div class="card-title" style="justify-content:space-between;">
+      <span>&#x26A1; Initiative</span>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="btn" style="font-size:0.6rem;padding:4px 10px;" onclick="rollMyInitiative()">&#x1F3B2; Gooi</button>
+        <button class="btn" style="font-size:0.6rem;padding:4px 10px;" onclick="clearInitiative()">&#x1F5D1;&#xFE0F; Reset</button>
+      </div>
+    </div>
+    <div id="initiative-list" style="display:flex;flex-direction:column;gap:4px;"></div>
+    <div style="display:flex;gap:6px;margin-top:10px;align-items:center;flex-wrap:wrap;">
+      <input id="initiative-name-input" class="editable" placeholder="Naam (bijv. Goblin 1)..." style="flex:1;min-width:100px;font-size:0.9rem;">
+      <input type="number" id="initiative-value-input" placeholder="Init" style="width:60px;text-align:center;border:1px solid var(--border);border-radius:4px;padding:5px;font-family:var(--font-display);font-size:0.9rem;background:var(--surface);color:var(--text);outline:none;">
+      <button class="btn btn-primary" style="font-size:0.65rem;padding:6px 12px;" onclick="addInitiativeCombatant()">+ Voeg toe</button>
+    </div>
+  </div>
+
+  <!-- 1. HIT POINTS — meest gebruikt per gevecht -->
+  <div class="card">
+    <div class="card-title">&#x2764;&#xFE0F; Hit Points</div>
+    <div class="hp-tracker">
+      <div class="hp-display">
+        <div class="hp-current" id="hp-current-display">8</div>
+        <div class="hp-sep">/</div>
+        <div class="hp-max" id="hp-max-display">8</div>
+        <div id="hp-temp-display" style="display:none;font-family:var(--font-display);font-size:0.75rem;color:var(--accent2);background:rgba(26,74,139,0.1);border:1px solid rgba(26,74,139,0.3);border-radius:4px;padding:1px 6px;margin-left:8px;"></div>
+      </div>
+      <div class="hp-bar"><div class="hp-fill" id="hp-bar-fill" style="width:100%"></div></div>
+      <div class="hp-controls">
+        <input type="number" class="hp-delta-input" id="hp-delta" value="1" min="1">
+        <button class="btn btn-danger" onclick="changeHP(-1)">&#x2212; Schade</button>
+        <button class="btn btn-success" onclick="changeHP(1)">+ Heal</button>
+        <button class="btn" onclick="fullHeal()">&#x2764;&#xFE0F; Full Heal</button>
+        <button class="hp-undo-btn" id="hp-undo-btn" onclick="undoHP()" title="Maak de laatste HP-wijziging ongedaan" disabled>&#x21B6; Undo</button>
+      </div>
+      <div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted);" id="hp-log"></div>
+    </div>
+  </div>
+
+  <!-- 2. WAPENS — aanval is de kern van elke beurt -->
+  <div class="card">
+    <div class="card-title">&#x1F5E1;&#xFE0F; Wapens</div>
+    <table class="weapons-table">
+      <thead>
+        <tr><th>Naam</th><th id="mastery-col-header">Mastery</th><th>Atk</th><th>Schade</th><th>Type</th><th title="Thrown: telt af van inventory">🏹</th><th></th></tr>
+      </thead>
+      <tbody id="weapons-body"></tbody>
+    </table>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center;">
+      <select id="weapon-picker" onchange="pickWeapon(this.value);this.value=''" style="font-family:var(--font-display);font-size:0.65rem;letter-spacing:0.05em;border:1px solid var(--border);border-radius:4px;padding:5px 8px;background:var(--surface);color:var(--text);cursor:pointer;max-width:200px;">
+        <option value="">&#x1F5E1;&#xFE0F; Kies wapen&hellip;</option>
+      </select>
+      <button class="btn" onclick="addWeapon()">+ Leeg wapen</button>
+    </div>
+  </div>
+
+  <!-- 3. KLASSE RESOURCES — rage, ki, sneak attack etc. -->
+  <!-- dynamisch gegenereerd door renderClassResources() -->
+  <div class="card" id="class-resources-card" style="display:none;">
+    <div class="card-title" id="class-resources-title">&#x1F3AE; Klasse Resources</div>
+    <div id="class-resources-grid"></div>
+  </div>
+
+  <!-- 4. FEAT RESOURCES — feats met beperkt gebruik -->
+  <div class="card" id="feat-resources-card" style="display:none;">
+    <div class="card-title">&#x1F31F; Feat Resources</div>
+    <div id="feat-resources-grid"></div>
+  </div>
+
+  <!-- 5. COMBAT TRACKERS — ammo + heroic inspiration -->
+  <div class="card">
+    <div class="card-title">&#x1F3AF; Combat Trackers</div>
+
+    <!-- Dynamic Ammo Trackers from Inventory -->
+    <div id="ammo-trackers-list"></div>
+
+    <div class="counter">
+      <div>
+        <div class="counter-label">&#x2728; Heroic Inspiration</div>
+        <div style="font-size:0.8rem;color:var(--text-muted);font-family:var(--font-body);">1&times; reroll gebruiken (2024 PHB)</div>
+      </div>
+      <div class="counter-controls">
+        <button class="counter-btn minus" onclick="changeCounter('inspiration',-1)">&#x2212;</button>
+        <span class="counter-value" id="counter-inspiration">0</span>
+        <button class="counter-btn plus" onclick="changeCounter('inspiration',1)">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. ACTIVE EFFECTS — stel in bij begin gevecht, dan passief -->
+  <div class="card" id="active-effects-card" data-advanced>
+    <div class="card-title">&#x2756; Active Effects</div>
+    <div id="active-effects-list"></div>
+  </div>
+
+  <!-- 7. CONDITIONS — situationeel -->
+  <div class="card">
+    <div class="card-title">&#x1F534; Conditions</div>
+    <div class="conditions-grid" id="conditions-grid"></div>
+  </div>
+
+  <!-- 8. EXHAUSTION — zelden gewijzigd tijdens gevecht -->
+  <div class="card" id="exhaustion-card" data-advanced>
+    <div class="card-title" style="justify-content:space-between;">
+      <span>&#x1F975; Exhaustion</span>
+      <span style="font-family:var(--font-display);font-size:0.6rem;color:var(--text-muted);font-weight:normal;letter-spacing:0.05em;">2024 PHB &middot; Long Rest: &minus;1 level</span>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;" id="exhaustion-pips"></div>
+    <div id="exhaustion-effect"></div>
+  </div>
+
+  <!-- 9. DEATH SAVING THROWS — alleen bij 0 HP -->
+  <div class="card" id="death-saves-card" data-advanced>
+    <div class="card-title">&#x1F480; Death Saving Throws</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div>
+        <div style="font-family:var(--font-display);font-size:0.7rem;color:var(--success);letter-spacing:0.1em;margin-bottom:6px;">SUCCESSEN</div>
+        <div style="display:flex;gap:8px;" id="death-success">
+          <div class="skill-prof" onclick="toggleDeathSave('successes',0)"></div>
+          <div class="skill-prof" onclick="toggleDeathSave('successes',1)"></div>
+          <div class="skill-prof" onclick="toggleDeathSave('successes',2)"></div>
+        </div>
+      </div>
+      <div>
+        <div style="font-family:var(--font-display);font-size:0.7rem;color:var(--danger);letter-spacing:0.1em;margin-bottom:6px;">MISLUKKINGEN</div>
+        <div style="display:flex;gap:8px;" id="death-failure">
+          <div class="skill-prof" onclick="toggleDeathSave('failures',0)"></div>
+          <div class="skill-prof" onclick="toggleDeathSave('failures',1)"></div>
+          <div class="skill-prof" onclick="toggleDeathSave('failures',2)"></div>
+        </div>
+      </div>
+    </div>
+    <button class="btn" style="margin-top:10px;" onclick="resetDeathSaves()">Reset</button>
+  </div>
+</div>
+
+<!-- === TAB: SPELLS === -->
+<div id="tab-spells" class="tab-panel">
+
+  <div class="card">
+    <div class="card-title">&#x2728; Spreuken Gieten</div>
+    <div class="spellcasting-info" id="spellcasting-info-row">
+      <div class="spell-info-block">
+        <div class="spell-info-label">Ability</div>
+        <div class="spell-info-value" id="spell-ability-disp">&mdash;</div>
+      </div>
+      <div class="spell-info-block">
+        <div class="spell-info-label">Spell Save DC</div>
+        <div class="spell-info-value" id="spell-dc-disp">&mdash;</div>
+      </div>
+      <div class="spell-info-block">
+        <div class="spell-info-label">Atk Bonus</div>
+        <div class="spell-info-value" id="spell-atk-disp">&mdash;</div>
+      </div>
+      <div class="spell-info-block">
+        <div class="spell-info-label">Cantrips</div>
+        <div class="spell-info-value" id="cantrips-known-disp">&mdash;</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <div>
+        <div style="font-family:var(--font-display);font-size:0.65rem;color:var(--text-muted);letter-spacing:0.08em;margin-bottom:4px;">SPELLCASTING ABILITY</div>
+        <select id="spell-ability-select" onchange="updateSpellStats();saveData()" style="font-family:var(--font-display);font-size:0.85rem;border:1px solid var(--border);border-radius:4px;padding:6px 8px;background:var(--surface);color:var(--text);outline:none;">
+          <option value="none">Geen / niet-caster</option>
+          <option value="INT">Intelligence (Wizard, Arcane Trickster)</option>
+          <option value="WIS">Wisdom (Cleric, Druid, Ranger)</option>
+          <option value="CHA">Charisma (Sorcerer, Warlock, Bard, Paladin)</option>
+        </select>
+      </div>
+      <div>
+        <div style="font-family:var(--font-display);font-size:0.65rem;color:var(--text-muted);letter-spacing:0.08em;margin-bottom:4px;">CONCENTRATION <span class="edu-tip" data-tip="Sommige spreuken vereisen Concentration. Je kunt er maar één tegelijk actief hebben. Bij schade ontvangen moet je een CON saving throw doen (DC 10 of halve schade).">?</span></div>
+        <div id="concentration-tracker" onclick="toggleConcentration()" style="padding:8px 14px;border-radius:var(--radius);border:2px solid var(--accent-gold);background:var(--surface2);cursor:pointer;font-family:var(--font-display);font-size:0.75rem;letter-spacing:0.05em;transition:all 0.2s;">VRIJ</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Spell Slots</div>
+    <div id="spell-slots-grid"></div>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+      <button class="btn rest-long" onclick="refillSpellSlots()" style="font-size:0.65rem;">&#x1F319; Long Rest: herstel slots</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>Spellenlijst</span>
+      <button class="btn btn-purple" onclick="addSpell()" style="font-size:0.65rem;padding:4px 10px;">+ Spreuk</button>
+    </div>
+    <div class="spell-filter-row">
+      <span style="font-family:var(--font-display);font-size:0.6rem;color:var(--text-muted);letter-spacing:0.08em;">FILTER:</span>
+      <button class="spell-filter-btn active" onclick="setSpellFilter('all',this)">Alles</button>
+      <button class="spell-filter-btn" onclick="setSpellFilter('cantrip',this)">Cantrips</button>
+      <button class="spell-filter-btn" onclick="setSpellFilter('prepared',this)">Prepared</button>
+      <button class="spell-filter-btn" data-advanced onclick="setSpellFilter('concentration',this)">Concentratie</button>
+      <button class="spell-filter-btn" data-advanced onclick="setSpellFilter('ritual',this)">Ritueel</button>
+      <button class="spell-filter-btn" data-advanced onclick="setSpellFilter('action',this)">&#x2694;&#xFE0F; Actie</button>
+      <button class="spell-filter-btn" data-advanced onclick="setSpellFilter('bonus',this)">&#x26A1; Bonus</button>
+      <button class="spell-filter-btn" data-advanced onclick="setSpellFilter('reaction',this)">&#x1F6E1;&#xFE0F; Reactie</button>
+    </div>
+    <div id="spells-list"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">&#x1F4D6; Spreuk Notities</div>
+    <textarea class="notes-area" id="spell-notes" style="min-height:120px;" oninput="saveData()" placeholder="Spreuk componenten, focus, ritual casting regels..."></textarea>
+  </div>
+</div>
+
+<!-- === TAB: INVENTORY === -->
+<div id="tab-inventory" class="tab-panel">
+  <div class="card">
+    <div class="card-title">&#x1F4B0; Munten</div>
+    <div class="coins-row">
+      <div class="coin-col" id="coin-cp-col"><div class="coin-label coin-cp">CP</div><input class="coin-input" id="coin-cp" value="0" oninput="saveData()"></div>
+      <div class="coin-col"><div class="coin-label coin-sp">SP</div><input class="coin-input" id="coin-sp" value="0" oninput="saveData()"></div>
+      <div class="coin-col" id="coin-ep-col"><div class="coin-label coin-ep">EP</div><input class="coin-input" id="coin-ep" value="0" oninput="saveData()"></div>
+      <div class="coin-col"><div class="coin-label coin-gp">GP</div><input class="coin-input" id="coin-gp" value="0" oninput="saveData()"></div>
+      <div class="coin-col" id="coin-pp-col"><div class="coin-label coin-pp">PP</div><input class="coin-input" id="coin-pp" value="0" oninput="saveData()"></div>
+    </div>
+  </div>
+
+  <!-- PACKS SECTIE -->
+  <div class="packs-section">
+    <div class="packs-section-header">
+      <div class="packs-section-label">&#x1F4E6; Packs</div>
+      <button class="btn btn-gold" style="font-size:0.65rem;padding:5px 12px;" onclick="openPackModal()">+ Pack toevoegen</button>
+    </div>
+    <div id="packs-list"></div>
+  </div>
+
+  <!-- DIVIDER -->
+  <div class="section-divider">
+    <div class="section-divider-line"></div>
+    <div class="section-divider-label">Losse items</div>
+    <div class="section-divider-line"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">&#x1F392; Uitrusting</div>
+
+    <!-- Inventory zoekbalk -->
+    <div id="inv-search-row" style="margin-bottom:10px;">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <input id="inv-search-input"
+               class="feature-modal-input"
+               placeholder="&#x1F50D; Zoek item: torch, rope, arrows..."
+               oninput="renderInventorySearch()"
+               style="flex:1;min-width:0;font-size:0.82rem;"
+               autocomplete="off">
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          <select id="inv-cat-filter"
+                  onchange="renderInventorySearch()"
+                  style="font-size:0.75rem;padding:4px 6px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px;cursor:pointer;max-width:140px;">
+            <option value="">Alle categorieën</option>
+          </select>
+          <button class="btn" onclick="clearInventorySearch()" title="Wis zoekopdracht" style="padding:4px 8px;font-size:0.8rem;flex-shrink:0;">&#x2715;</button>
+        </div>
+      </div>
+      <div id="inv-search-results"
+           style="display:none;margin-top:4px;border:1px solid var(--border);border-radius:6px;background:var(--surface2);max-height:220px;overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:0 4px 16px rgba(0,0,0,0.4);">
+      </div>
+    </div>
+
+    <div id="inventory-list"></div>
+    <button class="btn btn-primary" style="margin-top:8px;width:100%;" onclick="addInventoryItem()">+ Voeg leeg item toe</button>
+  </div>
+  <div class="card">
+    <div class="card-title">&#x1F527; Tools &amp; Proficiencies</div>
+    
+    <!-- Weapon & Armor Proficiencies -->
+    <div id="auto-weapon-armor-profs" style="margin-bottom:12px;"></div>
+    
+    <!-- Tool Proficiencies -->
+    <div id="auto-tool-profs" style="margin-bottom:10px;"></div>
+    
+    <!-- Extra Tools Dropdown -->
+    <div style="font-size:0.7rem;color:var(--text-muted);font-family:var(--font-display);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:4px;">TOOLS ZONDER PROFICIENCY <span style="font-size:0.65rem;font-style:italic;text-transform:none;letter-spacing:0;">(gekocht, gevonden, etc.)</span></div>
+    <div id="extra-tools-tags" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
+    <div style="display:flex;gap:6px;">
+      <select id="extra-tools-dropdown" class="editable" style="flex:1;padding:6px 10px;border:1px solid var(--border);border-radius:4px;background:var(--surface);font-size:0.85rem;">
+        <option value="">+ Voeg tool toe...</option>
+      </select>
+      <button class="btn btn-small" onclick="addExtraTool()" style="padding:6px 12px;">+</button>
+    </div>
+  </div>
+</div>
+
+<!-- === TAB: FEATURES === -->
+<div id="tab-features" class="tab-panel">
+
+  <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
+    <button class="btn btn-primary" onclick="addFeature('class')">+ Klasse Feature</button>
+    <button class="btn" onclick="addFeature('species')">+ Species Trait</button>
+    <button class="btn btn-gold" onclick="addFeature('feat')">+ Feat</button>
+    <div style="flex:1;"></div>
+    <button class="btn" onclick="loadClassFeatures()" style="background:var(--accent);color:white;border-color:var(--accent);font-size:0.65rem;padding:6px 12px;" title="Laad class features op basis van gekozen klasse en level">&#x1F504; Refresh Class</button>
+    <button class="btn" onclick="refreshSpeciesFeatures()" title="Herlaad species traits op basis van gekozen species" style="background:var(--accent2);color:white;border-color:var(--accent2);font-size:0.65rem;padding:6px 12px;">&#x1F504; Refresh Species</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">&#x2694;&#xFE0F; Klasse Features &amp; Subklasse</div>
+    <div id="features-class"></div>
+    <div style="text-align:center;padding:8px;display:none;" id="features-class-empty">
+      <span style="font-family:var(--font-body);font-size:0.9rem;color:var(--text-muted);font-style:italic;">Geen features. Klik &ldquo;+ Klasse Feature&rdquo; om toe te voegen.</span>
+    </div>
+  </div>
+
+  <div class="card" id="features-subclass-card" style="display:none;">
+    <div class="card-title">&#x2728; Subklasse Features</div>
+    <div id="subclass-name-badge" style="font-family:var(--font-display);font-size:0.75rem;letter-spacing:0.07em;color:var(--accent-gold);margin-bottom:10px;"></div>
+    <div id="features-subclass"></div>
+    <div style="text-align:center;padding:8px;display:none;" id="features-subclass-empty">
+      <span style="font-family:var(--font-body);font-size:0.9rem;color:var(--text-muted);font-style:italic;">Geen subklasse features beschikbaar voor huidig level.</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">&#x1F9D9; Species Traits</div>
+    <div id="features-species"></div>
+    <div style="text-align:center;padding:8px;display:none;" id="features-species-empty">
+      <span style="font-family:var(--font-body);font-size:0.9rem;color:var(--text-muted);font-style:italic;">Geen traits. Klik &ldquo;+ Species Trait&rdquo;.</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">&#x1F31F; Feats</div>
+    <div id="features-feat"></div>
+    <div style="text-align:center;padding:8px;display:none;" id="features-feat-empty">
+      <span style="font-family:var(--font-body);font-size:0.9rem;color:var(--text-muted);font-style:italic;">Geen feats.</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title" style="justify-content:space-between;">
+      <span>&#x1F5E3;&#xFE0F; Talen</span>
+      <select id="language-add-select" onchange="addLanguageTag(this.value);this.value=''" style="font-family:var(--font-display);font-size:0.58rem;letter-spacing:0.05em;border:1px solid var(--border);border-radius:4px;padding:3px 6px;background:var(--surface);color:var(--text);cursor:pointer;outline:none;">
+        <option value="">+ Taal toevoegen</option>
+        <optgroup label="Standaard">
+          <option>Common</option><option>Common Sign Language</option><option>Dwarvish</option>
+          <option>Elvish</option><option>Giant</option><option>Gnomish</option>
+          <option>Goblin</option><option>Halfling</option><option>Orcish</option>
+        </optgroup>
+        <optgroup label="Zeldzaam">
+          <option>Abyssal</option><option>Celestial</option><option>Deep Speech</option>
+          <option>Draconic</option><option>Druidic</option><option>Infernal</option>
+          <option>Primordial</option><option>Aquan</option><option>Auran</option>
+          <option>Ignan</option><option>Terran</option><option>Sylvan</option>
+          <option>Thieves' Cant</option><option>Undercommon</option>
+        </optgroup>
+      </select>
+    </div>
+    <div id="language-tags" style="display:flex;flex-wrap:wrap;gap:6px;min-height:32px;"></div>
+    <input id="language-custom" class="editable" placeholder="Aangepaste taal..." style="margin-top:8px;font-size:0.85rem;"
+           onkeydown="if(event.key==='Enter'&&this.value.trim()){addLanguageTag(this.value.trim());this.value='';}" >
+    <div style="font-family:var(--font-body);font-size:0.72rem;color:var(--text-muted);margin-top:4px;font-style:italic;">Enter om eigen taal toe te voegen</div>
+  </div>
+
+
+</div>
+
+<!-- === TAB: DICE === -->
+<div id="tab-dice" class="tab-panel">
+  <div class="card">
+    <div class="card-title">&#x1F3B2; Dobbelstenen Roller</div>
+    <div class="dice-modifier-row" data-advanced>
+      <span style="font-family:var(--font-display);font-size:0.7rem;color:var(--text-muted);letter-spacing:0.08em;">MOD:</span>
+      <input type="number" id="dice-mod" value="0" style="width:55px;text-align:center;border:1px solid var(--border);border-radius:4px;padding:4px;font-family:var(--font-display);background:var(--surface);color:var(--text);outline:none;">
+      <span style="font-family:var(--font-display);font-size:0.7rem;color:var(--text-muted);letter-spacing:0.08em;">AANTAL:</span>
+      <input type="number" id="dice-count" value="1" min="1" max="20" style="width:50px;text-align:center;border:1px solid var(--border);border-radius:4px;padding:4px;font-family:var(--font-display);background:var(--surface);color:var(--text);outline:none;">
+      <label style="display:flex;align-items:center;gap:4px;font-family:var(--font-display);font-size:0.7rem;color:var(--text-muted);cursor:pointer;"><input type="checkbox" id="dice-advantage"> ADV <span class="edu-tip" data-tip="Advantage: gooi 2 dobbelstenen, neem het hoogste resultaat. Voordelig bij gunstige situaties.">?</span></label>
+      <label style="display:flex;align-items:center;gap:4px;font-family:var(--font-display);font-size:0.7rem;color:var(--text-muted);cursor:pointer;"><input type="checkbox" id="dice-disadvantage"> DIS <span class="edu-tip" data-tip="Disadvantage: gooi 2 dobbelstenen, neem het laagste resultaat. Bij ongunstige omstandigheden.">?</span></label>
+    </div>
+    <div class="dice-grid">
+      <button class="dice-btn" onclick="rollDice(4)"><span class="dice-icon">&#x25C6;</span><span class="dice-label">d4</span></button>
+      <button class="dice-btn" onclick="rollDice(6)"><span class="dice-icon">&#x2B21;</span><span class="dice-label">d6</span></button>
+      <button class="dice-btn" onclick="rollDice(8)"><span class="dice-icon">&#x25C8;</span><span class="dice-label">d8</span></button>
+      <button class="dice-btn" onclick="rollDice(10)"><span class="dice-icon">&#x2B1F;</span><span class="dice-label">d10</span></button>
+      <button class="dice-btn" onclick="rollDice(12)"><span class="dice-icon">&#x2B20;</span><span class="dice-label">d12</span></button>
+      <button class="dice-btn" onclick="rollDice(20)"><span class="dice-icon">&#x2B21;</span><span class="dice-label">d20</span></button>
+      <button class="dice-btn" onclick="rollDice(100)"><span class="dice-icon">&#x2295;</span><span class="dice-label">d100</span></button>
+    </div>
+    <div class="dice-result-area">
+      <div class="dice-result-number" id="dice-result">&mdash;</div>
+      <div class="dice-result-label" id="dice-result-label">Kies een dobbelsteen</div>
+    </div>
+    <div class="dice-history" id="dice-history"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">&#x26A1; Snelle Rolls</div>
+    <div id="quick-rolls-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;"></div>
+  </div>
+</div>
+
+<!-- === TAB: NOTES === -->
+<div id="tab-notes" class="tab-panel">
+  <div class="card">
+    <div class="card-title">&#x1F3AD; Persoonlijkheid</div>
+    <textarea class="notes-area" id="personality-field" style="min-height:100px;" oninput="saveData()" placeholder="Traits, ideals, bonds, flaws..."></textarea>
+  </div>
+  <div class="card">
+    <div class="card-title">&#x1F4DD; Sessie Notities</div>
+    <textarea class="notes-area" id="notes-session" placeholder="Aantekeningen voor deze sessie..." oninput="saveData()" style="min-height:250px;"></textarea>
+  </div>
+  <div class="card">
+    <div class="card-title">&#x1F5FA;&#xFE0F; Campagne Notities</div>
+    <textarea class="notes-area" id="notes-campaign" placeholder="Verhaal, NPC's, locaties..." oninput="saveData()" style="min-height:200px;"></textarea>
+  </div>
+  <div class="card">
+    <div class="card-title">&#x1F9EA; To-Do / Doelen</div>
+    <textarea class="notes-area" id="notes-todo" placeholder="Dingen om te doen, items te kopen..." oninput="saveData()" style="min-height:150px;"></textarea>
+  </div>
+</div>
+
+<!-- === TAB: LEVEL UP === -->
+<div id="tab-levelup" class="tab-panel">
+  <div class="card">
+    <div class="card-title">&#x2B06;&#xFE0F; Level Up &mdash; 2024 PHB</div>
+    <div id="levelup-content"></div>
+  </div>
+</div>
+
+</main>
+
+<!-- FEATURE EDIT MODAL -->
+<div class="modal-overlay" id="feature-modal">
+  <div class="modal">
+    <div class="modal-title" id="feature-modal-title">Feature Bewerken</div>
+
+    <!-- Feat zoekbalk — alleen zichtbaar bij type=feat -->
+    <div id="feat-search-row" style="display:none;margin-bottom:12px;">
+      <div class="feature-modal-label">&#x1F50D; Zoek feat (2024 PHB)</div>
+      <div style="position:relative;">
+        <input class="feature-modal-input" id="feat-search-input"
+               placeholder="Typ naam of trefwoord: Lucky, Alert, Great Weapon..."
+               oninput="renderFeatSearchResults(this.value)"
+               autocomplete="off">
+        <div id="feat-search-results"
+             style="position:absolute;z-index:999;background:var(--surface2);border:1px solid var(--border);border-radius:6px;max-height:220px;overflow-y:auto;width:100%;box-shadow:0 4px 12px rgba(0,0,0,0.15);"></div>
+      </div>
+      <div style="font-family:var(--font-body);font-size:0.78rem;color:var(--text-muted);margin-top:4px;font-style:italic;">Kies een feat om naam, beschrijving en gebruik automatisch in te vullen — of vul zelf iets in.</div>
+    </div>
+
+    <div class="feature-modal-grid">
+      <div>
+        <div class="feature-modal-label">Naam</div>
+        <input class="feature-modal-input" id="feature-modal-name" placeholder="Feature naam...">
+      </div>
+      <div>
+        <div class="feature-modal-label">Omschrijving</div>
+        <textarea class="feature-modal-textarea" id="feature-modal-desc" placeholder="Beschrijving van de feature..."></textarea>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <label style="display:flex;align-items:center;gap:6px;font-family:var(--font-body);font-size:0.9rem;cursor:pointer;">
+          <input type="checkbox" id="feature-modal-uses-check"> Beperkt gebruik
+        </label>
+      </div>
+      <div id="feature-modal-uses-row" style="display:none;">
+        <div class="feature-modal-label">Max Gebruik</div>
+        <input type="number" class="feature-modal-input" id="feature-modal-max-uses" value="1" min="1">
+        <div class="feature-modal-label" style="margin-top:8px;">Herstelt na</div>
+        <select class="feature-modal-input" id="feature-modal-recharge">
+          <option value="long">Long Rest</option>
+          <option value="short">Short Rest</option>
+          <option value="dawn">Dawn / Turn</option>
+          <option value="none">Nooit</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="saveFeatureModal()">Opslaan</button>
+      <button class="btn" onclick="closeFeatureModal()">Annuleren</button>
+      <button class="btn btn-danger" id="feature-modal-delete" onclick="deleteCurrentFeature()" style="margin-left:auto;">Verwijderen</button>
+    </div>
+  </div>
+</div>
+
+<!-- SPELL EDIT MODAL -->
+<div class="modal-overlay" id="spell-modal">
+  <div class="modal">
+    <div class="modal-title">Spreuk Bewerken</div>
+    <div class="feature-modal-grid">
+      <!-- Spell zoekbalk (werkt alleen met lokale server) -->
+      <div style="margin-bottom:10px;position:relative;">
+        <div class="feature-modal-label">&#x1F50D; Zoek in spellenlijst (253 spells)</div>
+        <input class="feature-modal-input" id="spell-search-input"
+               placeholder="Typ om te zoeken: Fireball, Hold Person, WIS..."
+               oninput="renderSpellSearchResults(this.value)"
+               autocomplete="off">
+        <div id="spell-search-results"
+             style="position:absolute;z-index:999;background:var(--surface2);border:1px solid var(--border);border-radius:6px;max-height:200px;overflow-y:auto;width:100%;box-shadow:0 4px 12px rgba(0,0,0,0.15);"></div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="feature-modal-label">Naam</div>
+          <input class="feature-modal-input" id="spell-modal-name" placeholder="Spreuk naam...">
+        </div>
+        <div>
+          <div class="feature-modal-label">Niveau</div>
+          <select class="feature-modal-input" id="spell-modal-level">
+            <option value="0">Cantrip (0)</option>
+            <option value="1">1e niveau</option>
+            <option value="2">2e niveau</option>
+            <option value="3">3e niveau</option>
+            <option value="4">4e niveau</option>
+            <option value="5">5e niveau</option>
+            <option value="6">6e niveau</option>
+            <option value="7">7e niveau</option>
+            <option value="8">8e niveau</option>
+            <option value="9">9e niveau</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="feature-modal-label">School</div>
+          <select class="feature-modal-input" id="spell-modal-school">
+            <option>Abjuration</option><option>Conjuration</option><option>Divination</option>
+            <option>Enchantment</option><option>Evocation</option><option>Illusion</option>
+            <option>Necromancy</option><option>Transmutation</option>
+          </select>
+        </div>
+        <div>
+          <div class="feature-modal-label">Cast Time</div>
+          <input class="feature-modal-input" id="spell-modal-cast-time" placeholder="1 action...">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="feature-modal-label">Range</div>
+          <input class="feature-modal-input" id="spell-modal-range" placeholder="60 ft...">
+        </div>
+        <div>
+          <div class="feature-modal-label">Duration</div>
+          <input class="feature-modal-input" id="spell-modal-duration" placeholder="1 minute...">
+        </div>
+      </div>
+      <div>
+        <div class="feature-modal-label">Componenten</div>
+        <div style="display:flex;gap:8px;">
+          <label style="display:flex;align-items:center;gap:4px;font-family:var(--font-body);font-size:0.9rem;cursor:pointer;"><input type="checkbox" id="spell-modal-comp-v"> V</label>
+          <label style="display:flex;align-items:center;gap:4px;font-family:var(--font-body);font-size:0.9rem;cursor:pointer;"><input type="checkbox" id="spell-modal-comp-s"> S</label>
+          <label style="display:flex;align-items:center;gap:4px;font-family:var(--font-body);font-size:0.9rem;cursor:pointer;"><input type="checkbox" id="spell-modal-comp-m"> M</label>
+          <input class="feature-modal-input" id="spell-modal-comp-m-desc" placeholder="Materiaal..." style="flex:1;margin-left:4px;">
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <label style="display:flex;align-items:center;gap:6px;font-family:var(--font-body);font-size:0.9rem;cursor:pointer;"><input type="checkbox" id="spell-modal-conc"> Concentratie</label>
+        <label style="display:flex;align-items:center;gap:6px;font-family:var(--font-body);font-size:0.9rem;cursor:pointer;"><input type="checkbox" id="spell-modal-ritual"> Ritueel</label>
+      </div>
+      <div>
+        <div class="feature-modal-label">Beschrijving / Effect</div>
+        <textarea class="feature-modal-textarea" id="spell-modal-desc" placeholder="Spreuk beschrijving..."></textarea>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
+      <button class="btn btn-purple" onclick="saveSpellModal()">Opslaan</button>
+      <button class="btn" onclick="closeSpellModal()">Annuleren</button>
+      <button class="btn btn-danger" id="spell-modal-delete" onclick="deleteCurrentSpell()" style="margin-left:auto;">Verwijderen</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal">
+    <div class="modal-title">&#x2699;&#xFE0F; Instellingen</div>
+
+    <!-- ── WEERGAVE ── -->
+    <div style="font-family:var(--font-display);font-size:0.6rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--accent-gold);margin-bottom:8px;">&#x1F3A8; Weergave</div>
+    <div class="setting-row">
+      <span class="setting-label">Thema</span>
+      <div class="setting-options">
+        <div class="setting-opt selected" onclick="setTheme('light',this)">Perkament (licht)</div>
+        <div class="setting-opt" onclick="setTheme('dark',this)">Dungeon (donker)</div>
+      </div>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">
+
+    <!-- ── COMBAT ── -->
+    <div style="font-family:var(--font-display);font-size:0.6rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--accent-gold);margin-bottom:8px;">&#x2694;&#xFE0F; Combat</div>
+    <div class="setting-row">
+      <span class="setting-label">&#x1F975; Exhaustion Tracker</span>
+      <div class="setting-options">
+        <div class="setting-opt" id="exhaustion-opt-on" onclick="setShowExhaustion(true,this)">Aan</div>
+        <div class="setting-opt" id="exhaustion-opt-off" onclick="setShowExhaustion(false,this)">Uit</div>
+      </div>
+    </div>
+    <div class="setting-row" style="margin-top:10px;">
+      <span class="setting-label">&#x2756; Active Effects</span>
+      <div class="setting-options">
+        <div class="setting-opt" id="activeeffects-opt-on" onclick="setShowActiveEffects(true,this)">Aan</div>
+        <div class="setting-opt" id="activeeffects-opt-off" onclick="setShowActiveEffects(false,this)">Uit</div>
+      </div>
+    </div>
+    <div class="setting-row" style="margin-top:10px;">
+      <span class="setting-label">&#x1F480; Death Saving Throws</span>
+      <div style="font-family:var(--font-body);font-size:0.8rem;color:var(--text-muted);margin-bottom:6px;">Verberg voor beginners of als DM</div>
+      <div class="setting-options">
+        <div class="setting-opt" id="deathsaves-opt-on" onclick="setShowDeathSaves(true,this)">Tonen</div>
+        <div class="setting-opt" id="deathsaves-opt-off" onclick="setShowDeathSaves(false,this)">Verbergen</div>
+      </div>
+    </div>
+    <div class="setting-row" style="margin-top:10px;">
+      <span class="setting-label">&#x1F5E1;&#xFE0F; Weapon Mastery Kolom</span>
+      <div style="font-family:var(--font-body);font-size:0.8rem;color:var(--text-muted);margin-bottom:6px;">Alleen relevant voor 2024 PHB</div>
+      <div class="setting-options">
+        <div class="setting-opt" id="mastery-opt-on" onclick="setShowMastery(true,this)">Tonen</div>
+        <div class="setting-opt" id="mastery-opt-off" onclick="setShowMastery(false,this)">Verbergen</div>
+      </div>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">
+
+    <!-- ── SPREUKEN ── -->
+    <div style="font-family:var(--font-display);font-size:0.6rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--accent-gold);margin-bottom:8px;">&#x2728; Spreuken</div>
+    <div class="setting-row">
+      <span class="setting-label">&#x2728; Spreuken Tab</span>
+      <div style="font-family:var(--font-body);font-size:0.8rem;color:var(--text-muted);margin-bottom:6px;">Verberg voor niet-casters</div>
+      <div class="setting-options">
+        <div class="setting-opt" id="spellstab-opt-on" onclick="setShowSpellsTab(true,this)">Zichtbaar</div>
+        <div class="setting-opt" id="spellstab-opt-off" onclick="setShowSpellsTab(false,this)">Verborgen</div>
+      </div>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">
+
+    <!-- ── MUNTEN ── -->
+    <div style="font-family:var(--font-display);font-size:0.6rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--accent-gold);margin-bottom:8px;">&#x1F4B0; Munten</div>
+    <div class="setting-row">
+      <span class="setting-label">&#x1F4B0; Electrum (EP)</span>
+      <div style="font-family:var(--font-body);font-size:0.8rem;color:var(--text-muted);margin-bottom:6px;">Wordt zelden gebruikt</div>
+      <div class="setting-options">
+        <div class="setting-opt" id="electrum-opt-on" onclick="setShowElectrum(true,this)">Tonen</div>
+        <div class="setting-opt" id="electrum-opt-off" onclick="setShowElectrum(false,this)">Verbergen</div>
+      </div>
+    </div>
+    <div class="setting-row" style="margin-top:10px;">
+      <span class="setting-label">&#x1FA99; Koper (CP) &amp; Platina (PP)</span>
+      <div style="font-family:var(--font-body);font-size:0.8rem;color:var(--text-muted);margin-bottom:6px;">De meeste groepen spelen uitsluitend in GP en SP</div>
+      <div class="setting-options">
+        <div class="setting-opt" id="cppp-opt-on" onclick="setShowCPPP(true,this)">Tonen</div>
+        <div class="setting-opt" id="cppp-opt-off" onclick="setShowCPPP(false,this)">Verbergen</div>
+      </div>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">
+
+    <!-- ── KARAKTERBEHEER ── -->
+    <div style="font-family:var(--font-display);font-size:0.6rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--accent-gold);margin-bottom:8px;">&#x1F9D9; Karakterbeheer</div>
+    <div class="setting-row">
+      <div id="character-slots" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+        <button class="btn btn-primary" onclick="saveCharacterSlot()" style="font-size:0.75rem;">&#x1F4BE; Huidig opslaan</button>
+        <button class="btn" onclick="promptNewCharacter()" style="font-size:0.75rem;">&#x2795; Nieuw karakter</button>
+      </div>
+      <div style="font-family:var(--font-body);font-size:0.8rem;color:var(--text-muted);margin-top:6px;font-style:italic;">Elk karakter opgeslagen in browser. Klik naam om te laden.</div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="closeSettings()">Sluiten</button>
+    </div>
+
+    <!-- Reset apart, minder prominent -->
+    <details style="margin-top:20px;">
+      <summary style="font-family:var(--font-display);font-size:0.7rem;letter-spacing:0.08em;color:var(--text-muted);cursor:pointer;user-select:none;">&#x26A0;&#xFE0F; Geavanceerd</summary>
+      <div style="margin-top:10px;">
+        <button class="btn btn-danger" onclick="resetAllData()" style="font-size:0.75rem;">&#x1F5D1;&#xFE0F; Reset karakter</button>
+        <div style="font-family:var(--font-body);font-size:0.75rem;color:var(--text-muted);margin-top:4px;">Verwijdert het huidige karakter permanent.</div>
+      </div>
+    </details>
+  </div>
+</div>
+
+<!-- ONBOARDING MODAL -->
+<div id="onboarding-modal">
+  <div class="ob-content">
+    <!-- Ingevuld door onboarding.js -->
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+<input type="file" id="file-input" accept=".json" style="display:none;" onchange="handleFileLoad(event)">
+
+<!-- REST SUMMARY MODAL -->
+<!-- SHORT REST HIT DICE MODAL -->
+<div class="modal-overlay" id="short-rest-modal" onclick="if(event.target===this)cancelShortRest()">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-title">&#x1F31E; Short Rest — Hit Dice</div>
+    <div style="font-family:var(--font-body);font-size:0.9rem;color:var(--text-muted);margin-bottom:12px;">
+      Kies hoeveel Hit Dice je wilt uitgeven om HP te herstellen. Per die rol je <strong id="sr-die-type">1d8</strong> + <strong id="sr-con-mod">CON</strong> (min. 1 HP).
+    </div>
+    <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:16px;">
+      <div style="font-family:var(--font-display);font-size:0.7rem;letter-spacing:0.08em;color:var(--text-muted);">BESCHIKBAAR:</div>
+      <div style="font-family:var(--font-display);font-size:1.4rem;font-weight:700;" id="sr-dice-remaining">3</div>
+      <div style="font-family:var(--font-display);font-size:0.8rem;color:var(--text-muted);">/ <span id="sr-dice-total">5</span></div>
+    </div>
+    <div id="sr-roll-log" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;max-height:200px;overflow-y:auto;"></div>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn btn-success" id="sr-roll-btn" onclick="shortRestRollDie()" style="font-size:0.85rem;padding:8px 16px;">&#x1F3B2; Rol Hit Die</button>
+      <button class="btn btn-primary" onclick="finishShortRest()" style="font-size:0.85rem;padding:8px 16px;">&#x2714; Klaar</button>
+      <button class="btn" onclick="cancelShortRest()" style="font-size:0.85rem;padding:8px 16px;">Annuleer</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="rest-summary-modal" onclick="if(event.target===this)closeRestSummary()">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-title" id="rest-summary-title">&#x1F319; Long Rest</div>
+    <div id="rest-summary-content" style="font-family:var(--font-body);font-size:0.95rem;line-height:1.6;"></div>
+    <div style="margin-top:18px;text-align:center;">
+      <button class="btn btn-purple" onclick="closeRestSummary()">Sluiten</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/gamedata.js?v=56"></script>
+<script src="js/loader.js?v=56"></script>
+<script src="js/data.js?v=56"></script>
+<script src="js/logic.js?v=56"></script>
+<script src="js/render.js?v=56"></script>
+<script src="js/settings.js?v=56"></script>
+<script src="js/storage.js?v=56"></script>
+<!-- PACK MODAL -->
+<div id="pack-modal-backdrop" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;align-items:center;justify-content:center;" onclick="closePackModal(event)">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:0;width:min(360px,92vw);box-shadow:var(--shadow-lg);overflow:hidden;" onclick="event.stopPropagation()">
+    <div style="display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border);font-family:var(--font-display);font-size:0.75rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-muted);">
+      <span style="font-size:1.1rem;">&#x1F4E6;</span>
+      <span style="flex:1;">Pack toevoegen</span>
+      <button style="background:none;border:none;cursor:pointer;font-size:1rem;color:var(--text-muted);padding:2px 6px;" onclick="closePackModal()">&#x2715;</button>
+    </div>
+    <div style="padding:12px;max-height:60vh;overflow-y:auto;-webkit-overflow-scrolling:touch;">
+      <div id="pack-modal-options"></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/onboarding.js?v=56"></script>
+<script>
+  // Service Worker registreren voor offline gebruik (PWA)
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then(() => console.log('[PWA] Service worker geregistreerd'))
+        .catch(err => console.warn('[PWA] Service worker fout:', err));
+    });
+  }
+</script>
+</body>
+</html>
