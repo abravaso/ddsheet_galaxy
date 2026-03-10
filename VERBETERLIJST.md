@@ -4,11 +4,39 @@ Bijgehouden per categorie. Werk elk punt uit in een aparte chat.
 
 ---
 
+- [x] **Class features database uitgebreid naar level 10 (alle 12 klassen)** — opgelost in v67: `CLASS_FEATURES_2024` bevatte alleen features t/m level 5; nu toegevoegd voor levels 6-10 conform PHB 2024; ook diverse ontbrekende features op lagere levels gecorrigeerd (Cunning Strike lvl 5 Rogue, Memorize Spell lvl 5 Wizard, Wild Resurgence beschrijving Druid, Stunning Strike + Font of Inspiration beschrijvingen gecorrigeerd)
+
 - [x] **Duplicate variabele crashte JavaScript** — opgelost in v63: `const cls` werd twee keer gedeclareerd in `doLevelUp()` waardoor de hele pagina bevroor; tweede declaratie verwijderd
 
 ## Bugs / Fixes
 
-- [x] **Galaxy Tab 4 compatibiliteit** — opgelost in Galaxy v1: aparte build `dd_sheet_galaxy` aangemaakt met hardcoded CSS-fallbacks voor Android 4.x (geen `var()` support); `color-mix()` → `rgba()`; `inset: 0` → expliciete `top/right/bottom/left`; `aspect-ratio` → `min-height`
+- [x] **Spell zoeken toont alle 253 spells zonder klassefilter** — opgelost in v71.2: checkbox "Mijn klasse" filtert op je gekozen klasse; browse-modus bij leeg zoekveld; resultaten op level gesorteerd
+
+- [x] **Spell filter "Vrij" (geen concentratie) ontbreekt** — opgelost in v71.1: nieuwe filterknop in Spreuken-tab die spells zonder concentratie toont; visuele hint wanneer speler actief concentreert
+- [x] **Inventory zoekbalk clear-knop** — was al aanwezig (U3 gesloten zonder wijziging)
+
+
+- [x] **Berserker Frenzy had 2014-beschrijving (Exhaustion na Rage)** — opgelost in v71: PHB 2024 Frenzy werkt via Reckless Attack (extra d6's = Rage Damage bonus), geen Exhaustion meer
+- [x] **Zealot Warrior of the Gods had 2014-beschrijving (gratis resurrectie)** — opgelost in v71: PHB 2024 versie = pool van d12's om HP te herstellen als Bonus Action
+- [x] **War Domain Spells had fout (Divine Favor i.p.v. Guiding Bolt)** — opgelost in v71: alle 5 spell levels correct conform PHB 2024
+- [x] **War Priest uses baseerden op Prof Bonus i.p.v. WIS modifier** — opgelost in v71: WIS mod per Short/Long Rest
+- [x] **War God's Blessing had verkeerde beschrijving (+10 attack roll)** — opgelost in v71: Channel Divinity voor Shield of Faith/Spiritual Weapon zonder slot
+- [x] **Guided Strike werkte niet voor allies** — opgelost in v71: ook voor creatures binnen 30 ft (kost Reaction)
+- [x] **Gloom Stalker Spells verkeerde levels + missende spells** — opgelost in v71: Rope Trick (5), Fear (9), Greater Invisibility (13), Seeming (17) toegevoegd
+- [x] **Gloom Stalker Dread Ambusher had 2014-beschrijving** — opgelost in v71: PHB 2024 Dreadful Strike (2d6 Psychic, WIS mod uses)
+- [x] **Oath of Glory Peerless Athlete overdreven (carry x10)** — opgelost in v71: correct = jump distance +10 ft
+- [x] **Ranger Favored Enemy had 2014-beschrijving (mark creature als Bonus Action)** — opgelost in v71: PHB 2024 = Hunter's Mark altijd prepared + gratis casten
+- [x] **Ranger Deft Explorer had 2014-beschrijving (Canny/Roving keuze)** — opgelost in v71: PHB 2024 = Expertise + 2 talen, geen keuze
+- [x] **Wizard level 2 "Scholar" feature bestond niet in PHB 2024** — opgelost in v71: verwijderd
+- [x] **Monk Uncanny Metabolism ontbrak (level 2)** — opgelost in v71: toegevoegd conform PHB 2024
+- [x] **Cleric Channel Divinity recharge was 'long' i.p.v. 'short'** — opgelost in v71: herstel 1 use bij Short Rest
+- [x] **Sorcerer Innate Sorcery stond als Action i.p.v. Bonus Action** — opgelost in v71: type en minLevel gecorrigeerd
+- [x] **Ranger Hunter's Mark stond als Action i.p.v. Bonus Action** — opgelost in v71
+- [x] **Wizard had per ongeluk War Bond (Eldritch Knight) entry** — opgelost in v71: verwijderd
+- [x] **Wizard Sculpt Spells stond als Reaction op level 2** — opgelost in v71: action op level 3
+- [x] **Artisan achtergrond had "History" i.p.v. "Investigation"** — opgelost in v71: conform PHB 2024
+- [x] **Scribe achtergrond ontbrak in meerdere data-arrays** — opgelost in v71: toegevoegd aan BACKGROUNDS_2024, skills, abilities, feats en tools
+- [x] **Sear Undead beschrijving zei "save slagen" i.p.v. "save mislukken"** — opgelost in v71: schade treft Undead die FALEN + scaling gecorrigeerd
 
 - [x] **Achtergrond gekozen tool ontbreekt als equipment** — opgelost in v59: Artisan, Entertainer, Guard, Noble en Soldier gaven de gekozen tool (Artisan's Tools / Musical Instrument / Gaming Set) niet als fysiek item mee; nieuw `toolGearFromChoice` veld + logica in obFinish() voegt de gekozen tool nu toe aan inventory; preview en samenvatting tonen de tool ook
 - [x] **Wayfarer mist Gaming Set in equipment** — opgelost in v59: conform PHB 2024 krijgt Wayfarer naast Thieves' Tools ook een Gaming Set (any) als inventory item
@@ -121,7 +149,11 @@ Bijgehouden per categorie. Werk elk punt uit in een aparte chat.
 - [x] **Hit Dice tracker + Short Rest interactie (PHB 2024)** — opgelost in v61: `hitDiceUsed` in state; totaal = level, die-type uit CLASSES_JSON; interactieve Short Rest modal met per-die keuze + roll-log; annuleerbaar; Long Rest herstelt alle Hit Dice (PHB 2024). Read-only display in Stats tab met kleurindicatie.
 - [x] **Level-up wizard subklasse-keuze verplichten** — opgelost in v62: validatie in doLevelUp() blokkeert level up als de subklasse nog niet gekozen is; goud highlight op de keuze-opties als herinnering.
 - [ ] **Level-up wizard ASI automatisch doorvoeren** — Nu toont de wizard de ASI/Feat-keuze puur informatief. Verbetering: als de speler "+2 op één ability" kiest, toon een dropdown om de ability te selecteren en pas die direct aan in de Stats tab. Zelfde voor "+1 op twee abilities". "Feat nemen" kan direct de feat-modal openen.
-- [x] **Concentratie-herinnering bij schade** — opgelost in v64: bij schade via changeHP() en actieve concentratie toont een toast de spreuknam + DC (max(10, helft schade)); detecteert War Caster / Eldritch Mind (Advantage) en Resilient CON (Proficiency); toast blijft 6 sec zichtbaar
+- [x] **Concentratie-herinnering bij schade** — opgelost in v64: bij schade via changeHP() en actieve concentratie toont een toast de spreuknam + DC; detecteert War Caster / Eldritch Mind (Advantage) en Resilient CON
+- [x] **BACKGROUND_ABILITIES_2024 + BACKGROUND_SKILLS_2024** — opgelost in v65 (B1-B4): alle 15 achtergronden hebben +2/+1 ability bonussen + 2 skill proficiencies; automatisch verwerkt bij karakter aanmaken
+- [x] **Wizard volgorde: achtergrond voor scores** — opgelost in v65 (B6): PHB 2024 volgorde correct
+- [x] **Stap bg-abilities** — opgelost in v65 (B7): toont ability bonussen, bg-skills en feat overzichtelijk
+- [x] **Talen stap** — opgelost in v65 (B5): speler kiest 2 extra talen; Common altijd aanwezig
 
 - [ ] **Level-up wizard ASI automatisch doorvoeren** — Compacte "slots remaining" weergave in de Stats tab of header, zodat casters niet steeds naar de Spreuken tab hoeven te switchen om te checken hoeveel slots ze nog hebben.
 
@@ -155,4 +187,16 @@ Bijgehouden per categorie. Werk elk punt uit in een aparte chat.
 
 ---
 
-*Laatste update: februari 2026 — v64*
+*Laatste update: maart 2026 — v66*
+
+## Afgerond in v66 (Stap 2: Level-Up correctheid)
+
+- [x] **C1: ASI doorvoeren verplicht voor Level Up** — Speler moet nu een ASI keuze maken (+2/+1/Feat) vóór de Level Up knop werkt; modal opent automatisch voor ability toewijzing
+- [x] **C3/C4: Fighter en Rogue ASI levels** — Bevestigd correct aanwezig in level-up wizard (PHB 2024 tabel)
+- [x] **C5: Barbarian Rage scaling** — Beschrijving toont complete scaling tabel; wizard toont upgrade meldingen op relevante levels
+- [x] **C6: Fighter Second Wind** — Wizard toont "3 uses" op level 5, "4 uses" op level 10 conform PHB 2024 tabel
+- [x] **C7: Monk Focus Points** — Correct aanwezig als "Monk's Focus (Focus Points)" ✅
+- [x] **C8: Paladin Lay on Hands** — Correct aanwezig als Bonus Action ✅
+- [x] **C9: Cleric Sear Undead** — Correct aanwezig met juiste naam en mechaniek ✅
+- [x] **C10: Sorcerer Innate Sorcery** — Correct aanwezig met juiste beschrijving (advantage spell attacks + +1 save DC) ✅
+

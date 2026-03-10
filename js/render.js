@@ -128,13 +128,22 @@ function toggleSaveProf(ab,el){
 
 function renderPassiveScores(){
   const container = document.getElementById('passive-scores');
-  if(!container) return;
   const pp = getPassivePerception();
   const pi = getPassiveInvestigation();
   const pins = getPassiveInsight();
   const ppFeat = getFeatBonus('passive_perception');
   const piFeat = getFeatBonus('passive_investigation');
 
+  // Update inline stat-blokken in de stats-balk
+  const ppEl  = document.getElementById('passive-perception-inline');
+  const piEl  = document.getElementById('passive-investigation-inline');
+  const insEl = document.getElementById('passive-insight-inline');
+  if(ppEl)  ppEl.textContent  = pp;
+  if(piEl)  piEl.textContent  = pi;
+  if(insEl) insEl.textContent = pins;
+
+  // Update legacy container als die nog bestaat
+  if(!container) return;
   function block(label, value, featBonus, emoji){
     const badge = featBonus > 0 ? `<div class="feat-bonus-badge" style="margin-top:2px;font-size:0.55rem;">+${featBonus} Observant</div>` : '';
     return `<div class="passive-score-block" style="text-align:center;min-width:0;flex:1 1 0;">
@@ -143,7 +152,6 @@ function renderPassiveScores(){
       ${badge}
     </div>`;
   }
-
   container.innerHTML = 
     block('Perception', pp, ppFeat, '&#x1F441;&#xFE0F;') +
     block('Investigation', pi, piFeat, '&#x1F50D;') +
@@ -167,6 +175,8 @@ function refreshHPDisplay(flash){
   const tempD=document.getElementById('hp-temp-display');
   if(cur) cur.textContent=state.hpCurrent;
   if(maxD) maxD.textContent=state.hpMax;
+  // Sticky balk bijwerken
+  if(typeof updateStickyBar === 'function') updateStickyBar();
   // Temp HP indicator
   const temp=state.tempHp||0;
   if(tempD){
@@ -1075,6 +1085,11 @@ function onClassChange(cls){
     toast(`&#x26A0;&#xFE0F; Geen features beschikbaar voor ${cls}`);
   }
   renderAll();
+  if(typeof renderActieOverzicht === 'function'){
+    const card = document.getElementById('actie-overzicht-card');
+    if(card && card.style.display !== 'none') renderActieOverzicht();
+  }
+  if(typeof applySpellsTabVisibility === 'function') applySpellsTabVisibility();
   saveData();
 }
 
@@ -1412,6 +1427,10 @@ function renderClassResources(){
   else if(cls==='Fighter') grid.innerHTML = crFighter(lvl);
   else if(cls==='Paladin') grid.innerHTML = crPaladin(lvl);
   else if(cls==='Wizard')  grid.innerHTML = crWizard(lvl);
+  else if(cls==='Cleric')  grid.innerHTML = crCleric(lvl);
+  else if(cls==='Ranger')  grid.innerHTML = crRanger(lvl);
+  else if(cls==='Sorcerer') grid.innerHTML = crSorcerer(lvl);
+  else if(cls==='Bard')    grid.innerHTML = crBard(lvl);
   else { card.style.display='none'; }
 }
 
@@ -1478,9 +1497,22 @@ function crWarlock(lvl){
   const slots=lvl>=11?4:lvl>=5?2:lvl>=2?2:1;
   const slotLvl=lvl>=9?5:lvl>=7?4:lvl>=5?3:lvl>=3?2:1;
   const ps=crState('cr_pact_slots',{used:0});
-  return crWrap('cr_pact_slots',`Pact Magic (Niveau ${slotLvl})`,'short',
+  let html=crWrap('cr_pact_slots',`Pact Magic (Niveau ${slotLvl})`,'short',
     crMakePips('cr_pact_slots',slots,'c-gold',ps.used),
     `${slots} slot${slots>1?'s':''} &middot; altijd op niveau ${slotLvl}`);
+  if(lvl>=2){
+    const mc=crState('cr_magical_cunning',{used:0});
+    html+=crWrap('cr_magical_cunning','Magical Cunning','long',
+      crMakePips('cr_magical_cunning',1,'c-blue',mc.used),
+      'Actie: herstel alle Pact Magic slots &middot; 1&times; per Long Rest');
+  }
+  if(lvl>=9){
+    const cp=crState('cr_contact_patron',{used:0});
+    html+=crWrap('cr_contact_patron','Contact Patron','long',
+      crMakePips('cr_contact_patron',1,'c-gold',cp.used),
+      'Cast Contact Other Plane gratis &middot; saving throw slaagt auto');
+  }
+  return html;
 }
 
 function crMonk(lvl){
@@ -1504,21 +1536,14 @@ function crMonk(lvl){
 function crFighter(lvl){
   const surges=lvl>=17?2:1;
   const as=crState('cr_action_surge',{used:0});
-  const sw=crState('cr_second_wind',{on:false,lastRoll:null});
-  const swResult=sw.lastRoll!==null
-    ?`<div class="cr-dice-result" style="font-size:1.1rem;">${sw.lastRoll}</div><div class="cr-dice-label">HP</div>`:'';
+  const swMax=lvl>=10?4:lvl>=5?3:2;
+  const sw=crState('cr_second_wind',{used:0});
   let html=crWrap('cr_action_surge','Action Surge','short',
     crMakePips('cr_action_surge',surges,'c-red',as.used),
     'Extra volledige actie op je beurt');
   html+=crWrap('cr_second_wind','Second Wind','short',
-    `<div class="cr-toggle-row">
-      <button class="cr-toggle-btn ${sw.on?'on-red':''}" onclick="crToggle('cr_second_wind')">
-        ${sw.on?'&#10003; GEBRUIKT':'BESCHIKBAAR'}
-      </button>
-      <span class="cr-toggle-label">Bonus action &middot; herstel 1d10+${lvl} HP</span>
-      <button class="cr-dice-btn" ${sw.on?'disabled':''} onclick="crRollSecondWind()">&#9858; Gooi</button>
-      ${swResult}
-    </div>`);
+    crMakePips('cr_second_wind',swMax,'c-green',sw.used),
+    `Bonus action · herstel 1d10+${lvl} HP · ${swMax} uses`);
   if(lvl>=3 && state.charSubclass==='Battle Master'){
     const sup=crState('cr_superiority',{used:0});
     const supMax=lvl>=15?6:lvl>=7?5:4;
@@ -1526,6 +1551,13 @@ function crFighter(lvl){
     html+=crWrap('cr_superiority','Superiority Dice','short',
       crMakePips('cr_superiority',supMax,'c-gold',sup.used),
       `d${supDie} &middot; Combat Maneuvers`);
+  }
+  if(lvl>=9){
+    const indMax=lvl>=17?3:lvl>=13?2:1;
+    const ind=crState('cr_indomitable',{used:0});
+    html+=crWrap('cr_indomitable','Indomitable','long',
+      crMakePips('cr_indomitable',indMax,'c-green',ind.used),
+      `Saving throw falen: reroll met +${lvl} bonus &middot; ${indMax}&times; per Long Rest`);
   }
   return html;
 }
@@ -1578,6 +1610,70 @@ function crWizard(lvl){
 // Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â
 //   CONDITIONS
 // Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â
+function crCleric(lvl){
+  const cdMax=lvl>=6?3:lvl>=2?2:0;
+  let html='';
+  if(cdMax>0){
+    const cd=crState('cr_channel_divinity',{used:0});
+    html+=crWrap('cr_channel_divinity','Channel Divinity','long',
+      crMakePips('cr_channel_divinity',cdMax,'c-gold',cd.used),
+      'Divine Spark (heal/damage) &middot; Turn Undead &middot; domain power');
+  }
+  if(lvl>=10){
+    const di=crState('cr_divine_intervention',{used:0});
+    html+=crWrap('cr_divine_intervention','Divine Intervention','long',
+      crMakePips('cr_divine_intervention',1,'c-gold',di.used),
+      'Cast Cleric spell level 5 of lager &middot; geen slot &middot; 1&times; Long Rest');
+  }
+  return html || '<div style="padding:8px;color:var(--muted);">Level 2 voor Channel Divinity</div>';
+}
+
+function crRanger(lvl){
+  const feMax=lvl>=9?3:lvl>=5?2:2;
+  const fe=crState('cr_favored_enemy',{used:0});
+  let html=crWrap('cr_favored_enemy','Favored Enemy','long',
+    crMakePips('cr_favored_enemy',feMax,'c-green',fe.used),
+    'Bonus action: mark creature &middot; advantage op attacks tegen marked');
+  if(lvl>=10){
+    const wis=crState('cr_tireless',{used:0});
+    const tirMax=Math.max(1,(state.wisdomMod||0)+(lvl>=10?1:0));
+    const realMax=Math.max(1,state.wisdomMod||1);
+    html+=crWrap('cr_tireless','Tireless','long',
+      crMakePips('cr_tireless',realMax,'c-blue',wis.used),
+      `Magic action: geef jezelf 1d8+WIS Temp HP &middot; Short Rest: -1 Exhaustion`);
+  }
+  return html;
+}
+
+function crSorcerer(lvl){
+  const spMax=lvl;
+  const sp=crState('cr_sorcery_points',{used:0});
+  let html=crWrap('cr_sorcery_points','Sorcery Points','long',
+    crMakePips('cr_sorcery_points',spMax,'c-gold',sp.used),
+    'Spend voor Metamagic');
+  const isMax=crState('cr_innate_sorcery',{used:0});
+  html+=crWrap('cr_innate_sorcery','Innate Sorcery','long',
+    crMakePips('cr_innate_sorcery',2,'c-blue',isMax.used),
+    'Bonus action: 1 min &middot; advantage op spell attacks &middot; +1 spell save DC');
+  if(lvl>=5){
+    const sr=crState('cr_sorcerous_restoration',{used:0});
+    html+=crWrap('cr_sorcerous_restoration','Sorcerous Restoration','long',
+      crMakePips('cr_sorcerous_restoration',1,'c-green',sr.used),
+      `Herstel ${Math.floor(lvl/2)} Sorcery Points bij Short Rest &middot; 1&times; Long Rest`);
+  }
+  return html;
+}
+
+function crBard(lvl){
+  const biMax=lvl>=5?Math.max(2,state.profBonus||2):Math.max(2,state.profBonus||2);
+  const bi=crState('cr_bardic_inspiration',{used:0});
+  const recharge=lvl>=5?'short':'long';
+  let html=crWrap('cr_bardic_inspiration',`Bardic Inspiration (d${lvl>=15?12:lvl>=10?10:lvl>=5?8:6})`,recharge,
+    crMakePips('cr_bardic_inspiration',biMax,'c-gold',bi.used),
+    `Bonus action &middot; creature binnen 60ft &middot; voeg die toe aan check/save/attack`);
+  return html;
+}
+
 const CONDITIONS=[
   {name:'Blinded',    neg:true,  tip:'Aanvallen vanuit jou hebben disadvantage. Aanvallen op jou hebben advantage. Je kunt niets zien.'},
   {name:'Charmed',    neg:true,  tip:'Je kunt de bron niet aanvallen. De bron heeft advantage op social ability checks tegen jou.'},
@@ -1624,6 +1720,7 @@ function toggleCondition(name,el){
   const tip=el.dataset.tip;
   el.className='condition-tag'+(state.conditions[name]?' active'+(!c.neg?' positive':''):'');
   if(tip) el.dataset.tip=tip;
+  if(typeof updateStickyBar === 'function') updateStickyBar();
   saveData();
 }
 
@@ -2219,6 +2316,7 @@ function renderSpells(){
   if(spellFilter==='cantrip') spells=spells.filter(s=>s.level===0);
   else if(spellFilter==='prepared') spells=spells.filter(s=>s.prepared);
   else if(spellFilter==='concentration') spells=spells.filter(s=>s.concentration);
+  else if(spellFilter==='no-conc') spells=spells.filter(s=>!s.concentration);
   else if(spellFilter==='ritual') spells=spells.filter(s=>s.ritual);
   else if(spellFilter==='action') spells=spells.filter(s=>{const ct=(s.castTime||'').toLowerCase();return ct.includes('action')&&!ct.includes('bonus')&&!ct.includes('reaction');});
   else if(spellFilter==='bonus') spells=spells.filter(s=>(s.castTime||'').toLowerCase().includes('bonus'));
@@ -2401,6 +2499,13 @@ function updateConcentrationDisplay(){
     el.style.background='var(--surface2)';
     el.style.color='var(--text-muted)';
   }
+  // Highlight "Vrij" filter button when concentrating
+  document.querySelectorAll('.spell-filter-btn').forEach(btn=>{
+    if(btn.textContent.trim()==='Vrij'){
+      if(state.concentrating) btn.classList.add('conc-hint');
+      else btn.classList.remove('conc-hint');
+    }
+  });
 }
 
 function toggleSpellPrepared(idx){
@@ -2413,36 +2518,77 @@ function addSpell(){
   currentSpellEdit=-1;
   clearSpellModal();
   document.getElementById('spell-modal-delete').style.display='none';
-  renderSpellSearchResults(''); // leeg zoekresultaat tonen
   document.getElementById('spell-modal').classList.add('open');
-  setTimeout(()=>document.getElementById('spell-modal-name').focus(),100);
+  // Toon direct klasse-spells als browse-modus (klassefilter staat standaard aan)
+  setTimeout(()=>{
+    renderSpellSearchResults('');
+    document.getElementById('spell-search-input').focus();
+  },100);
 }
 
 // â”€â”€â”€ Spell zoeken vanuit JSON-database â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function renderSpellSearchResults(query){
   const container = document.getElementById('spell-search-results');
   if(!container) return;
-  if(!query || query.length < 2){
-    container.innerHTML = '';
-    return;
-  }
   if(typeof searchSpells !== 'function' || !SPELLS_DATA.length){
-    container.innerHTML = '<div style="font-size:0.8rem;color:var(--text-muted);padding:4px;">Geen spellenlijst geladen (gebruik een lokale server).</div>';
+    container.innerHTML = '<div style="font-size:0.8rem;color:var(--text-muted);padding:4px;">Geen spellenlijst geladen.</div>';
     return;
   }
   const cls = state.charClass;
-  let results = searchSpells(query);
-  // Toon klasse-spells eerst
-  if(cls) results.sort((a,b)=>{ const aHas=a.classes?.includes(cls); const bHas=b.classes?.includes(cls); return (bHas?1:0)-(aHas?1:0); });
-  results = results.slice(0, 8);
-  if(!results.length){ container.innerHTML='<div style="font-size:0.8rem;color:var(--text-muted);padding:4px;">Geen spells gevonden.</div>'; return; }
-  container.innerHTML = results.map(s=>`
+  const classFilterOn = document.getElementById('spell-class-filter')?.checked && cls;
+
+  // Update label text
+  const labelText = document.getElementById('spell-class-filter-text');
+  if(labelText) labelText.textContent = cls ? cls : 'Mijn klasse';
+  const labelWrap = document.getElementById('spell-class-filter-label');
+  if(labelWrap) labelWrap.style.display = cls ? 'flex' : 'none';
+
+  // Als klassefilter aan en geen query: toon alle klasse-spells (browse modus)
+  let results;
+  if(classFilterOn && (!query || query.length < 2)){
+    results = SPELLS_DATA.filter(s => s.classes && s.classes.includes(cls));
+  } else if(!query || query.length < 2){
+    container.innerHTML = '';
+    return;
+  } else {
+    results = searchSpells(query);
+    if(classFilterOn) results = results.filter(s => s.classes && s.classes.includes(cls));
+  }
+
+  // Sorteer: klasse-spells eerst, dan op level, dan op naam
+  results.sort((a,b)=>{
+    const aHas = a.classes?.includes(cls) ? 0 : 1;
+    const bHas = b.classes?.includes(cls) ? 0 : 1;
+    if(aHas !== bHas) return aHas - bHas;
+    if(a.level !== b.level) return a.level - b.level;
+    return a.name.localeCompare(b.name);
+  });
+
+  const maxResults = classFilterOn ? 20 : 8;
+  const totalCount = results.length;
+  results = results.slice(0, maxResults);
+
+  if(!results.length){
+    container.innerHTML = '<div style="font-size:0.8rem;color:var(--text-muted);padding:8px;">Geen spells gevonden.</div>';
+    return;
+  }
+
+  let html = '';
+  if(totalCount > maxResults){
+    html += '<div style="font-size:0.65rem;color:var(--text-muted);padding:4px 8px;border-bottom:1px solid var(--border);">' + totalCount + ' resultaten &mdash; typ meer om te verfijnen</div>';
+  }
+  html += results.map(s=>{
+    const lvlLabel = s.level===0 ? 'Cantrip' : 'Lvl '+s.level;
+    const isClassSpell = s.classes?.includes(cls);
+    return `
     <div onclick="fillSpellFromData(${JSON.stringify(s).replace(/"/g,'&quot;')})"
          style="padding:6px 8px;cursor:pointer;border-bottom:1px solid var(--border);font-family:var(--font-body);">
       <span style="font-family:var(--font-display);font-size:0.82rem;">${s.name}</span>
-      <span style="font-size:0.75rem;color:var(--text-muted);margin-left:8px;">${s.level===0?'Cantrip':'Lvl '+s.level} &middot; ${s.school}</span>
-      ${s.classes?.includes(cls)?'<span style="font-size:0.65rem;color:var(--accent-purple);margin-left:4px;">&#x2713; '+cls+'</span>':''}
-    </div>`).join('');
+      <span style="font-size:0.75rem;color:var(--text-muted);margin-left:8px;">${lvlLabel} &middot; ${s.school}</span>
+      ${isClassSpell?'<span style="font-size:0.65rem;color:var(--accent-purple);margin-left:4px;">&#x2713; '+cls+'</span>':''}
+    </div>`;
+  }).join('');
+  container.innerHTML = html;
 }
 
 function fillSpellFromData(s){
@@ -2513,7 +2659,13 @@ function saveSpellModal(){
   };
   if(currentSpellEdit===-1) state.spells.push(spell);
   else state.spells[currentSpellEdit]=spell;
-  closeSpellModal(); renderSpells(); saveData();
+  closeSpellModal();
+  // Reset filter naar 'Alles' zodat de net toegevoegde spell zichtbaar is
+  spellFilter='all';
+  document.querySelectorAll('.spell-filter-btn').forEach(b=>b.classList.remove('active'));
+  const allBtn=document.querySelector('.spell-filter-btn');
+  if(allBtn) allBtn.classList.add('active');
+  renderSpells(); saveData();
 }
 
 function deleteCurrentSpell(){
@@ -3428,6 +3580,7 @@ const BARBARIAN_LEVELS={
     {type:'info',title:'HP',desc:'+1d12 of 7 + CON mod.'},
     SUB,
     {type:'info',title:'Primal Knowledge',desc:'Proficiency in 2 extra skills naar keuze: Animal Handling, Athletics, Intimidation, Nature, Perception of Survival.'},
+    {type:'info',title:'Rage Uses',desc:'Nu 3 Rage uses per Long Rest (was 2).'},
   ]},
   4:{title:'Level 4 \u2014 ASI',changes:[
     {type:'info',title:'HP',desc:'+1d12 of 7 + CON mod.'},
@@ -3441,8 +3594,8 @@ const BARBARIAN_LEVELS={
   ]},
   6:{title:'Level 6 \u2014 Subklasse Feature & Rage Upgrade',changes:[
     {type:'info',title:'HP',desc:'+1d12 of 7 + CON mod.'},
-    {type:'info',title:'Rage Uses',desc:'Nu 4 Rage uses per Long Rest.'},
-    {type:'info',title:'Rage Damage Bonus',desc:'Stijgt naar +3.'},
+    {type:'info',title:'Rage Uses',desc:'Nu 4 Rage uses per Long Rest (was 3).'},
+    {type:'info',title:'Rage Damage Bonus',desc:'Stijgt naar +3 schade (was +2).'},
     {type:'info',title:'Subklasse Feature',desc:'Nieuwe feature van jouw Primal Path.'},
   ]},
   7:{title:'Level 7 \u2014 Feral Instinct & Instinctive Pounce',changes:[
@@ -3458,6 +3611,7 @@ const BARBARIAN_LEVELS={
     {type:'info',title:'HP',desc:'+1d12 of 7 + CON mod.'},
     {type:'info',title:'Proficiency Bonus',desc:'Stijgt naar +4!'},
     {type:'info',title:'Brutal Strike',desc:'Na een Reckless Attack hit: geen advantage-voordeel maar kies een Brutal Strike effect: Forceful Blow (15 ft teruggeduwd) of Hamstring Blow (speed -15 ft tot jouw volgende beurt).'},
+    {type:'info',title:'Rage',desc:'Damage blijft +3. Uses blijft 4.'},
   ]},
   10:{title:'Level 10 \u2014 Subklasse Feature',changes:[
     {type:'info',title:'HP',desc:'+1d12 of 7 + CON mod.'},
@@ -3619,10 +3773,12 @@ const FIGHTER_LEVELS={
     {type:'info',title:'HP',desc:'+1d10 of 6 + CON mod.'},
     ASI_CHOICE,
   ]},
-  5:{title:'Level 5 \u2014 Extra Attack',changes:[
+  5:{title:'Level 5 \u2014 Extra Attack & Tactical Shift',changes:[
     {type:'info',title:'HP',desc:'+1d10 of 6 + CON mod.'},
     {type:'info',title:'Proficiency Bonus',desc:'Stijgt naar +3!'},
     {type:'info',title:'Extra Attack',desc:'Attack actie: 2 attacks in plaats van 1.'},
+    {type:'info',title:'Tactical Shift',desc:'Als je Second Wind gebruikt: beweeg tot halve Speed zonder Opportunity Attacks uit te lokken.'},
+    {type:'info',title:'Second Wind',desc:'Nu 3 uses (was 2). Herstel 1 use per Short Rest, alle bij Long Rest.'},
   ]},
   6:{title:'Level 6 \u2014 ASI & Subklasse Feature',changes:[
     {type:'info',title:'HP',desc:'+1d10 of 6 + CON mod.'},
@@ -3643,9 +3799,10 @@ const FIGHTER_LEVELS={
     {type:'info',title:'Indomitable',desc:'1\u00d7 per Long Rest: hergooi een mislukte saving throw (moet nieuw resultaat gebruiken).'},
     {type:'info',title:'Tactical Master',desc:'Bij wapens met Push/Sap/Slow mastery: vervang het effect door Push, Sap of Slow naar keuze.'},
   ]},
-  10:{title:'Level 10 \u2014 Subklasse Feature',changes:[
+  10:{title:'Level 10 \u2014 Subklasse Feature & Second Wind upgrade',changes:[
     {type:'info',title:'HP',desc:'+1d10 of 6 + CON mod.'},
     {type:'info',title:'Subklasse Feature',desc:'Nieuw Archetype feature \u2014 check de Features tab.'},
+    {type:'info',title:'Second Wind',desc:'Nu 4 uses (was 3). Herstel 1 use per Short Rest, alle bij Long Rest.'},
   ]},
 };
 
@@ -4084,12 +4241,20 @@ function renderLevelUp(){
       html += optHtml;
     } else {
       const key = `${nextLevel}_${ci}`;
+      const isASI = change.title && change.title.includes('Ability Score Improvement');
+      const chosenIdx = state.levelupChoices[key];
       let optHtml = `<div class="feature-block"><div class="feature-name">&#x1F4D8; ${change.title}</div><div class="feature-desc" style="margin-bottom:8px;">${change.desc}</div><div class="wizard-options">`;
       change.options.forEach((opt,oi) => {
         const sel = state.levelupChoices[key] === oi;
         optHtml += `<div class="wizard-option${sel?' selected':''}" onclick="selectLevelupChoice('${key}',${oi},this)"><div class="wizard-option-title">${opt.title}</div><div class="wizard-option-desc">${opt.desc}</div></div>`;
       });
-      optHtml += `</div></div>`;
+      optHtml += `</div>`;
+      if(isASI){
+        optHtml += `<div id="asi-picker-${key}">`;
+        if(chosenIdx !== undefined) optHtml += renderASIPickerHTML(key, chosenIdx);
+        optHtml += `</div>`;
+      }
+      optHtml += `</div>`;
       html += optHtml;
     }
   });
@@ -4106,6 +4271,122 @@ function selectLevelupChoice(key,idx,el){
   state.levelupChoices[key]=idx;
   el.closest('.wizard-options').querySelectorAll('.wizard-option').forEach(o=>o.classList.remove('selected'));
   el.classList.add('selected'); saveData();
+  // Als ASI gekozen: toon inline ability picker
+  renderASIPicker(key, idx);
+}
+
+function renderASIPickerHTML(key, idx){
+  // Geeft HTML-string terug (voor gebruik in template literals bij initiële render)
+  const abilities = ['STR','DEX','CON','INT','WIS','CHA'];
+  if(idx === 0){
+    const cur = state.levelupChoices[key + '_ab1'] || '';
+    let html = '<div style="margin-top:10px;"><div style="font-family:var(--font-display);font-size:0.7rem;letter-spacing:0.08em;color:var(--text-muted);margin-bottom:6px;">KIES ABILITY (+2):</div><div style="display:flex;flex-wrap:wrap;gap:6px;">';
+    abilities.forEach(ab => {
+      const val = state.abilities[ab] || 10;
+      const capped = val >= 20;
+      const sel = cur === ab;
+      html += '<button ' + (capped ? 'disabled ' : '') + 'onclick="selectASIAbility(\'' + key + '\',\'' + ab + '\',0)" style="font-family:var(--font-display);font-size:0.75rem;padding:4px 10px;border-radius:4px;border:2px solid ' + (sel ? 'var(--accent-gold)' : 'var(--border)') + ';background:' + (sel ? 'var(--accent-gold)' : 'var(--surface2)') + ';color:' + (sel ? 'var(--bg)' : (capped ? 'var(--text-muted)' : 'var(--text)')) + ';cursor:' + (capped ? 'not-allowed' : 'pointer') + ';">' + ab + ' (' + val + (capped ? ' MAX' : '') + ')</button>';
+    });
+    return html + '</div></div>';
+  } else if(idx === 1){
+    const sel1 = state.levelupChoices[key + '_ab1'] || '';
+    const sel2 = state.levelupChoices[key + '_ab2'] || '';
+    let html = '<div style="margin-top:10px;"><div style="font-family:var(--font-display);font-size:0.7rem;letter-spacing:0.08em;color:var(--text-muted);margin-bottom:6px;">KIES 2 ABILITIES (+1 elk) \u2014 ' + ([sel1,sel2].filter(Boolean).join(' + ') || 'nog niets gekozen') + '</div><div style="display:flex;flex-wrap:wrap;gap:6px;">';
+    abilities.forEach(ab => {
+      const val = state.abilities[ab] || 10;
+      const capped = val >= 20;
+      const sel = sel1 === ab || sel2 === ab;
+      html += '<button ' + (capped ? 'disabled ' : '') + 'onclick="selectASIAbility(\'' + key + '\',\'' + ab + '\',1)" style="font-family:var(--font-display);font-size:0.75rem;padding:4px 10px;border-radius:4px;border:2px solid ' + (sel ? 'var(--accent-gold)' : 'var(--border)') + ';background:' + (sel ? 'var(--accent-gold)' : 'var(--surface2)') + ';color:' + (sel ? 'var(--bg)' : (capped ? 'var(--text-muted)' : 'var(--text)')) + ';cursor:' + (capped ? 'not-allowed' : 'pointer') + ';">' + ab + ' (' + val + (capped ? ' MAX' : '') + ')</button>';
+    });
+    return html + '</div></div>';
+  } else if(idx === 2){
+    return '<div style="margin-top:8px;font-family:var(--font-body);font-size:0.85rem;color:var(--text-muted);">&#x2139;&#xFE0F; Voeg de feat toe via de Features tab (+ Feat knop).</div>';
+  }
+  return '';
+}
+
+function renderASIPicker(key, idx){
+  // key = bijv. "4_1" (level_changeIndex), idx = 0 (+2), 1 (+1/+1), 2 (feat)
+  const container = document.getElementById('asi-picker-' + key);
+  if(!container) return;
+  const abilities = ['STR','DEX','CON','INT','WIS','CHA'];
+  const labels = {STR:'STR',DEX:'DEX',CON:'CON',INT:'INT',WIS:'WIS',CHA:'CHA'};
+
+  if(idx === 0){
+    // +2 op één ability
+    const cur = state.levelupChoices[key + '_ab1'] || '';
+    let html = '<div style="margin-top:10px;"><div style="font-family:var(--font-display);font-size:0.7rem;letter-spacing:0.08em;color:var(--text-muted);margin-bottom:6px;">KIES ABILITY (+2):</div><div style="display:flex;flex-wrap:wrap;gap:6px;">';
+    abilities.forEach(ab => {
+      const val = state.abilities[ab] || 10;
+      const capped = val >= 20;
+      const sel = cur === ab;
+      html += '<button '
+        + (capped ? 'disabled ' : '')
+        + 'onclick="selectASIAbility(\'' + key + '\',\'' + ab + '\',0)" '
+        + 'style="font-family:var(--font-display);font-size:0.75rem;padding:4px 10px;border-radius:4px;border:2px solid '
+        + (sel ? 'var(--accent-gold)' : 'var(--border)')
+        + ';background:' + (sel ? 'var(--accent-gold)' : 'var(--surface2)')
+        + ';color:' + (sel ? 'var(--bg)' : (capped ? 'var(--text-muted)' : 'var(--text)'))
+        + ';cursor:' + (capped ? 'not-allowed' : 'pointer') + ';">'
+        + labels[ab] + ' (' + val + (capped ? ' MAX' : '') + ')</button>';
+    });
+    html += '</div></div>';
+    container.innerHTML = html;
+  } else if(idx === 1){
+    // +1 op twee abilities
+    const sel1 = state.levelupChoices[key + '_ab1'] || '';
+    const sel2 = state.levelupChoices[key + '_ab2'] || '';
+    let html = '<div style="margin-top:10px;"><div style="font-family:var(--font-display);font-size:0.7rem;letter-spacing:0.08em;color:var(--text-muted);margin-bottom:6px;">KIES 2 ABILITIES (+1 elk) — geselecteerd: '
+      + [sel1,sel2].filter(Boolean).join(' + ') + '</div><div style="display:flex;flex-wrap:wrap;gap:6px;">';
+    abilities.forEach(ab => {
+      const val = state.abilities[ab] || 10;
+      const capped = val >= 20;
+      const isSel1 = sel1 === ab, isSel2 = sel2 === ab;
+      const sel = isSel1 || isSel2;
+      html += '<button '
+        + (capped ? 'disabled ' : '')
+        + 'onclick="selectASIAbility(\'' + key + '\',\'' + ab + '\',1)" '
+        + 'style="font-family:var(--font-display);font-size:0.75rem;padding:4px 10px;border-radius:4px;border:2px solid '
+        + (sel ? 'var(--accent-gold)' : 'var(--border)')
+        + ';background:' + (sel ? 'var(--accent-gold)' : 'var(--surface2)')
+        + ';color:' + (sel ? 'var(--bg)' : (capped ? 'var(--text-muted)' : 'var(--text)'))
+        + ';cursor:' + (capped ? 'not-allowed' : 'pointer') + ';">'
+        + labels[ab] + ' (' + val + (capped ? ' MAX' : '') + ')</button>';
+    });
+    html += '</div></div>';
+    container.innerHTML = html;
+  } else {
+    // Feat
+    container.innerHTML = '<div style="margin-top:8px;font-family:var(--font-body);font-size:0.85rem;color:var(--text-muted);">&#x2139;&#xFE0F; Voeg de feat toe via de Features tab (+ Feat knop).</div>';
+  }
+}
+
+function selectASIAbility(key, ab, mode){
+  if(mode === 0){
+    // +2: sla de keuze op
+    state.levelupChoices[key + '_ab1'] = ab;
+    delete state.levelupChoices[key + '_ab2'];
+  } else {
+    // +1/+1: toggle selectie, max 2 abilities
+    const sel1 = state.levelupChoices[key + '_ab1'] || '';
+    const sel2 = state.levelupChoices[key + '_ab2'] || '';
+    if(sel1 === ab){
+      // Deselecteer ab1, schuif ab2 op naar ab1
+      state.levelupChoices[key + '_ab1'] = sel2;
+      delete state.levelupChoices[key + '_ab2'];
+    } else if(sel2 === ab){
+      delete state.levelupChoices[key + '_ab2'];
+    } else if(!sel1){
+      state.levelupChoices[key + '_ab1'] = ab;
+    } else if(!sel2 && sel1 !== ab){
+      state.levelupChoices[key + '_ab2'] = ab;
+    } else {
+      toast('Je hebt al 2 abilities gekozen. Klik op een geselecteerde om te deselecteren.');
+      return;
+    }
+  }
+  saveData();
+  renderASIPicker(key, mode);
 }
 
 function doLevelUp(newLevel, hpMethod){
@@ -4126,6 +4407,37 @@ function doLevelUp(newLevel, hpMethod){
   const cls = state.charClass;
   const clsDataVal = (typeof getClassData === 'function') ? getClassData(cls) : null;
   const subclassLevelVal = clsDataVal ? clsDataVal.subclassLevel : 3;
+
+  // C1: Valideer ASI keuze als dit een ASI-level is
+  const asiData = buildLevelData(cls, newLevel);
+  if(asiData && asiData.changes){
+    for(let ci=0; ci<asiData.changes.length; ci++){
+      const change = asiData.changes[ci];
+      if(change.type === 'choice' && change.title && change.title.includes('Ability Score Improvement')){
+        const choiceKey = newLevel + '_' + ci;
+        const chosenIdx = state.levelupChoices[choiceKey];
+        if(chosenIdx === undefined){
+          toast('\u26a0\ufe0f Kies eerst een ASI optie hierboven (+2, +1/+1 of Feat)!');
+          const wizardOptions = document.querySelectorAll('.wizard-options');
+          wizardOptions.forEach(el => {
+            el.style.outline = '2px solid var(--accent-gold)';
+            el.style.borderRadius = 'var(--radius)';
+            setTimeout(() => { el.style.outline = ''; }, 2500);
+          });
+          return;
+        }
+        if(chosenIdx === 0 && !state.levelupChoices[choiceKey + '_ab1']){
+          toast('\u26a0\ufe0f Kies welke ability +2 krijgt!');
+          return;
+        }
+        if(chosenIdx === 1 && (!state.levelupChoices[choiceKey + '_ab1'] || !state.levelupChoices[choiceKey + '_ab2'])){
+          toast('\u26a0\ufe0f Kies 2 abilities voor +1/+1!');
+          return;
+        }
+      }
+    }
+  }
+
   if(newLevel === subclassLevelVal){
     const subKey = newLevel + '_subclass';
     if(state.levelupChoices[subKey] === undefined){
@@ -4186,10 +4498,42 @@ function doLevelUp(newLevel, hpMethod){
   const pb = getProfBonus();
   const pbEl = document.getElementById('prof-bonus');
   if(pbEl) pbEl.textContent = '+' + pb;
-  
+
+  // C1: Pas ASI toe op ability scores (vóór renders zodat modifiers direct kloppen)
+  if(asiData && asiData.changes){
+    asiData.changes.forEach((change, ci) => {
+      if(change.type === 'choice' && change.title && change.title.includes('Ability Score Improvement')){
+        const choiceKey = newLevel + '_' + ci;
+        const chosenIdx = state.levelupChoices[choiceKey];
+        if(chosenIdx === 0){
+          const ab1 = state.levelupChoices[choiceKey + '_ab1'];
+          if(ab1 && state.abilities[ab1] !== undefined){
+            const old = state.abilities[ab1];
+            state.abilities[ab1] = Math.min(20, old + 2);
+            toast('\u2b06\ufe0f ' + ab1 + ': ' + old + ' \u2192 ' + state.abilities[ab1] + ' (+2)');
+          }
+        } else if(chosenIdx === 1){
+          const ab1 = state.levelupChoices[choiceKey + '_ab1'];
+          const ab2 = state.levelupChoices[choiceKey + '_ab2'];
+          if(ab1 && state.abilities[ab1] !== undefined){
+            const old = state.abilities[ab1];
+            state.abilities[ab1] = Math.min(20, old + 1);
+            toast('\u2b06\ufe0f ' + ab1 + ': ' + old + ' \u2192 ' + state.abilities[ab1] + ' (+1)');
+          }
+          if(ab2 && state.abilities[ab2] !== undefined){
+            const old = state.abilities[ab2];
+            state.abilities[ab2] = Math.min(20, old + 1);
+            toast('\u2b06\ufe0f ' + ab2 + ': ' + old + ' \u2192 ' + state.abilities[ab2] + ' (+1)');
+          }
+        }
+      }
+    });
+  }
+
   refreshHPDisplay();
   renderSkills();
   renderSaves();
+  renderAbilityScores();
   updateSneakLabel();
   renderClassResources();
   saveData();
@@ -4299,19 +4643,22 @@ function updateLevel(){
 //   TABS
 // Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â
 function switchTab(name){
+  // Verberg alle panels (inclusief overlay panels)
   document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
   const panel=document.getElementById('tab-'+name);
   if(panel) panel.classList.add('active');
+  // Markeer actieve tab-knop (alleen de 4 hoofdtabs hebben knoppen)
   document.querySelectorAll('.tab-btn').forEach(b=>{ if(b.getAttribute('onclick')?.includes("'"+name+"'")) b.classList.add('active'); });
-  if(name==='combat') { updateClassSpecificSections(); renderClassResources(); renderFeatResources(); renderActiveEffects(); renderInitiative(); }
-  if(name==='stats') { renderActiveEffects(); }
+  // Render logica per tab
+  if(name==='actie' || name==='combat') { updateClassSpecificSections(); renderClassResources(); renderFeatResources(); renderActiveEffects(); renderInitiative(); }
+  if(name==='karakter' || name==='stats') { renderActiveEffects(); renderFeatures(); }
   if(name==='levelup') renderLevelUp();
   if(name==='dice') renderQuickRolls();
   if(name==='spells') { renderSpells(); renderSpellSlots(); }
+  if(name==='inventory') { renderInventory && renderInventory(); }
   _currentTab = name;
   updateStickyHP();
-  // Scroll naar boven bij tab-wissel (vooral belangrijk op mobiel)
   window.scrollTo({top:0});
 }
 

@@ -28,8 +28,12 @@ function renderAll(){
   if(typeof updateFeatBonuses === 'function') updateFeatBonuses();
   applyBackgroundFeaturesVisibility();
   applyDeathSavesVisibility();
+  applyBeurtVisibility();
+  applyInitiativeVisibility();
   renderLanguageTags();
   renderInitiative();
+  if(typeof updateStickyBar === 'function') updateStickyBar();
+  if(typeof renderSharedInventory === 'function') renderSharedInventory();
 }
 
 // ════════════════════════════════════════════════════
@@ -158,6 +162,8 @@ async function init(){
   }
   // Ensure inventory items have ammo fields
   if(state.inventory) state.inventory.forEach(item=>{ if(item.isAmmo===undefined) item.isAmmo=false; if(!item.ammoMax) item.ammoMax=item.qty||20; if(!item.ammoModifier) item.ammoModifier=''; });
+  // Gedeelde inventory initialiseren
+  if(!state.sharedInventory) state.sharedInventory = [];
 
   // ── 3. Vul dropdowns (nu met config-filtering) ──
   populateDropdowns();

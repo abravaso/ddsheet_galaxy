@@ -1,6 +1,6 @@
 // D&D Character Sheet — Service Worker
 // Versie updaten om cache te vernieuwen
-const CACHE_NAME = 'dd-sheet-galaxy-v1';
+const CACHE_NAME = 'dnd-sheet-v61';
 
 const ASSETS = [
   './',

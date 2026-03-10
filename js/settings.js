@@ -51,6 +51,18 @@ function openSettings(){
   const bgfOff=document.getElementById('bgfeatures-opt-off');
   if(bgfOn) bgfOn.classList.toggle('selected', isBGFOn);
   if(bgfOff) bgfOff.classList.toggle('selected', !isBGFOn);
+  // Sync beurt tracker toggle (default UIT)
+  const isBeurtOn=state.showBeurt===true;
+  const bOn=document.getElementById('beurt-opt-on');
+  const bOff=document.getElementById('beurt-opt-off');
+  if(bOn) bOn.classList.toggle('selected', isBeurtOn);
+  if(bOff) bOff.classList.toggle('selected', !isBeurtOn);
+  // Sync initiative tracker toggle (default UIT)
+  const isInitOn=state.showInitiative===true;
+  const iOn=document.getElementById('initiative-opt-on');
+  const iOff=document.getElementById('initiative-opt-off');
+  if(iOn) iOn.classList.toggle('selected', isInitOn);
+  if(iOff) iOff.classList.toggle('selected', !isInitOn);
   // Sync theme
   document.querySelectorAll('.setting-opt[onclick^="setTheme"]').forEach(el=>{
     el.classList.toggle('selected', el.textContent.includes(state.theme==='dark'?'Dungeon':'Perkament'));
@@ -77,11 +89,21 @@ function setShowSpellsTab(visible, el){
 function applySpellsTabVisibility(){
   const btn=document.getElementById('tab-btn-spells');
   const panel=document.getElementById('tab-spells');
-  const visible=state.showSpellsTab!==false;
+  // Klassen die spreuken kunnen casten (PHB 2024)
+  const CASTER_CLASSES=['Bard','Cleric','Druid','Paladin','Ranger','Sorcerer','Warlock','Wizard'];
+  const cls = state.charClass || '';
+  const isCaster = CASTER_CLASSES.includes(cls);
+  // Handmatige override in instellingen heeft prioriteit
+  // Als showSpellsTab expliciet true: altijd tonen
+  // Als showSpellsTab expliciet false: altijd verbergen
+  // Als showSpellsTab undefined (geen handmatige keuze): auto op basis van klasse
+  let visible;
+  if(state.showSpellsTab === true) visible = true;
+  else if(state.showSpellsTab === false) visible = false;
+  else visible = isCaster; // auto
   if(btn) btn.style.display=visible?'':'none';
   if(panel&&!visible&&panel.classList.contains('active')){
-    // Was actief — switch naar stats
-    switchTab('stats');
+    switchTab('karakter');
   }
 }
 
@@ -168,6 +190,32 @@ function setShowExhaustion(visible, el){
   saveData();
 }
 function closeSettings(){ document.getElementById('settings-modal').classList.remove('open'); }
+
+function setShowBeurt(visible, el){
+  state.showBeurt = visible;
+  el.closest('.setting-options').querySelectorAll('.setting-opt').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+  applyBeurtVisibility();
+  saveData();
+}
+function applyBeurtVisibility(){
+  const card = document.getElementById('action-economy-card');
+  if(card) card.style.display = state.showBeurt === true ? '' : 'none';
+}
+
+function setShowInitiative(visible, el){
+  state.showInitiative = visible;
+  el.closest('.setting-options').querySelectorAll('.setting-opt').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+  applyInitiativeVisibility();
+  saveData();
+}
+function applyInitiativeVisibility(){
+  const card = document.getElementById('initiative-card');
+  if(card) card.style.display = state.showInitiative === true ? '' : 'none';
+}
+
+
 
 function setTheme(theme,el){
   state.theme=theme;
@@ -419,4 +467,258 @@ function toggleBeginnerMode(){
   toast(state.beginnerMode
     ? '🎓 Beginner-modus — geavanceerde opties verborgen'
     : '⚙️ Gevorderd-modus — alle opties zichtbaar');
+}
+
+// ── ACTIE OVERZICHT TOGGLE ────────────────────────────────────────────────────
+function toggleActieOverzicht(btn){
+  const card = document.getElementById('actie-overzicht-card');
+  if(!card) return;
+  const open = card.style.display === 'none' || card.style.display === '';
+  card.style.display = open ? 'block' : 'none';
+  if(btn) btn.textContent = open ? '▲ Verbergen' : '▼ Tonen';
+  if(open && typeof renderActieOverzicht === 'function') renderActieOverzicht();
+}
+
+// ── STICKY STATUS BALK (A7/A8) ───────────────────────────────────────────────
+function updateStickyBar(){
+  // HP
+  const cur = document.getElementById('sticky-hp-current');
+  const max = document.getElementById('sticky-hp-max');
+  const stickyHp = document.getElementById('sticky-hp');
+  if(cur && max){
+    const hpCur = state.hpCurrent !== undefined ? state.hpCurrent : (state.hpMax || '–');
+    const hpMax = state.hpMax || '–';
+    cur.textContent = hpCur;
+    max.textContent = hpMax;
+    // Kleur op basis van HP percentage
+    if(stickyHp && state.hpMax){
+      const pct = state.hpCurrent / state.hpMax;
+      stickyHp.className = 'sticky-hp-block ' + (pct <= 0.25 ? 'hp-danger' : pct <= 0.5 ? 'hp-warning' : 'hp-ok');
+    }
+  }
+  // Actieve conditions
+  const condEl = document.getElementById('sticky-conditions');
+  if(condEl){
+    const active = Object.entries(state.conditions || {})
+      .filter(([,v]) => v)
+      .map(([name]) => name);
+    if(active.length === 0){
+      condEl.innerHTML = '<span class="sticky-no-conditions">Geen actieve conditions</span>';
+    } else {
+      condEl.innerHTML = active.map(name => {
+        const c = (typeof CONDITIONS !== 'undefined') ? CONDITIONS.find(x => x.name === name) : null;
+        const neg = c ? c.neg : true;
+        return `<span class="sticky-condition-badge ${neg ? 'neg' : 'pos'}" onclick="showConditionImpact('${name}')">${name}</span>`;
+      }).join('');
+    }
+  }
+}
+
+// ── A4: CONDITION IMPACT OP ACTIES ──────────────────────────────────────────
+// PHB 2024 per condition: wat kan je NIET meer doen
+const CONDITION_IMPACT = {
+  Blinded: {
+    color: '#555',
+    effect: 'Jij kunt niets zien.',
+    acties: [
+      { type:'negatief', tekst:'Jouw aanvalsrolls hebben Disadvantage.' },
+      { type:'negatief', tekst:'Aanvalsrolls van anderen op jou hebben Advantage.' },
+      { type:'negatief', tekst:'Je kunt geen Hide actie gebruiken (je kunt vijanden niet zien om hun zichtlijn te bepalen).' },
+    ]
+  },
+  Charmed: {
+    color: '#e91e8c',
+    effect: 'Je bent betoverd door de bron.',
+    acties: [
+      { type:'negatief', tekst:'Je kunt de bron van de betovering niet aanvallen of als doelwit kiezen voor een schadelijke spreuk.' },
+      { type:'info',     tekst:'De bron heeft Advantage op sociale ability checks (Persuasion, Deception etc.) tegen jou.' },
+    ]
+  },
+  Deafened: {
+    color: '#888',
+    effect: 'Je kunt niets horen.',
+    acties: [
+      { type:'negatief', tekst:'Je slaagt automatisch niet bij Perception checks die geluid vereisen.' },
+      { type:'info',     tekst:'Geen effect op aanvallen of beweging.' },
+    ]
+  },
+  Frightened: {
+    color: '#9c27b0',
+    effect: 'Je bent bang voor de bron.',
+    acties: [
+      { type:'negatief', tekst:'Ability checks en aanvalsrolls hebben Disadvantage zolang de bron in jouw zichtlijn is.' },
+      { type:'negatief', tekst:'Je kunt niet vrijwillig dichter bij de bron bewegen.' },
+    ]
+  },
+  Grappled: {
+    color: '#795548',
+    effect: 'Je wordt vastgehouden.',
+    acties: [
+      { type:'negatief', tekst:'Je Speed is 0 en kan niet verhoogd worden.' },
+      { type:'negatief', tekst:'Aanvalsrolls van jou op andere doelwitten dan de grappler hebben Disadvantage.' },
+      { type:'positief', tekst:'Ontsnappen: gebruik je Actie voor een STR (Athletics) of DEX (Acrobatics) check tegen de escape DC.' },
+    ]
+  },
+  Incapacitated: {
+    color: '#f44336',
+    effect: 'Je kunt niet handelen.',
+    acties: [
+      { type:'negatief', tekst:'Je kunt geen Actie, Bonus Actie of Reactie uitvoeren.' },
+      { type:'negatief', tekst:'Je Concentratie op spreuken is verbroken.' },
+      { type:'negatief', tekst:'Je kunt niet spreken.' },
+      { type:'negatief', tekst:'Als je Incapacitated bent bij het gooien van Initiative: Disadvantage op de roll.' },
+    ]
+  },
+  Invisible: {
+    color: '#26c6da',
+    effect: 'Je bent onzichtbaar.',
+    acties: [
+      { type:'positief', tekst:'Aanvalsrolls op jou hebben Disadvantage.' },
+      { type:'positief', tekst:'Jouw aanvalsrolls hebben Advantage.' },
+      { type:'info',     tekst:'Je bent niet detecteerbaar zonder speciale zintuigen, maar locatie kan nog geraden worden.' },
+    ]
+  },
+  Paralyzed: {
+    color: '#f44336',
+    effect: 'Je bent volledig verlamd. Bevat ook Incapacitated.',
+    acties: [
+      { type:'negatief', tekst:'Incapacitated: geen Actie, Bonus Actie of Reactie.' },
+      { type:'negatief', tekst:'Speed is 0.' },
+      { type:'negatief', tekst:'Je slaagt automatisch niet bij STR en DEX saving throws.' },
+      { type:'negatief', tekst:'Aanvalsrolls op jou hebben Advantage. Hits binnen 5 ft zijn automatisch Critical Hits.' },
+    ]
+  },
+  Petrified: {
+    color: '#9e9e9e',
+    effect: 'Je bent veranderd in steen. Bevat ook Incapacitated.',
+    acties: [
+      { type:'negatief', tekst:'Incapacitated: geen Actie, Bonus Actie of Reactie. Speed 0.' },
+      { type:'negatief', tekst:'Automatisch mislukt bij STR en DEX saving throws.' },
+      { type:'negatief', tekst:'Aanvalsrolls op jou hebben Advantage.' },
+      { type:'positief', tekst:'Je hebt Resistance tegen alle schade.' },
+      { type:'positief', tekst:'Immuun voor de Poisoned condition.' },
+    ]
+  },
+  Poisoned: {
+    color: '#4caf50',
+    effect: 'Je bent vergiftigd.',
+    acties: [
+      { type:'negatief', tekst:'Aanvalsrolls hebben Disadvantage.' },
+      { type:'negatief', tekst:'Ability checks hebben Disadvantage.' },
+    ]
+  },
+  Prone: {
+    color: '#ff9800',
+    effect: 'Je ligt op de grond.',
+    acties: [
+      { type:'negatief', tekst:'Jouw aanvalsrolls hebben Disadvantage.' },
+      { type:'negatief', tekst:'Aanvalsrolls op jou hebben Advantage als aanvaller binnen 5 ft is, anders Disadvantage.' },
+      { type:'info',     tekst:'Opstaan kost beweging gelijk aan halve Speed. Als Speed 0 is, kun je niet opstaan.' },
+      { type:'info',     tekst:'Je kunt kruipen (1 extra ft per ft beweging).' },
+    ]
+  },
+  Restrained: {
+    color: '#ff5722',
+    effect: 'Je zit vast.',
+    acties: [
+      { type:'negatief', tekst:'Speed is 0.' },
+      { type:'negatief', tekst:'Aanvalsrolls van jou hebben Disadvantage.' },
+      { type:'negatief', tekst:'Aanvalsrolls op jou hebben Advantage.' },
+      { type:'negatief', tekst:'DEX saving throws hebben Disadvantage.' },
+    ]
+  },
+  Stunned: {
+    color: '#e91e63',
+    effect: 'Je bent verdoofd. Bevat ook Incapacitated.',
+    acties: [
+      { type:'negatief', tekst:'Incapacitated: geen Actie, Bonus Actie of Reactie.' },
+      { type:'negatief', tekst:'Je kunt niet bewegen.' },
+      { type:'negatief', tekst:'Automatisch mislukt bij STR en DEX saving throws.' },
+      { type:'negatief', tekst:'Aanvalsrolls op jou hebben Advantage.' },
+    ]
+  },
+  Unconscious: {
+    color: '#37474f',
+    effect: 'Je bent bewusteloos. Bevat ook Incapacitated.',
+    acties: [
+      { type:'negatief', tekst:'Incapacitated: geen Actie, Bonus Actie of Reactie. Speed 0.' },
+      { type:'negatief', tekst:'Je valt op de grond (Prone condition).' },
+      { type:'negatief', tekst:'Automatisch mislukt bij STR en DEX saving throws.' },
+      { type:'negatief', tekst:'Aanvalsrolls op jou hebben Advantage. Hits binnen 5 ft zijn automatisch Critical Hits.' },
+    ]
+  },
+};
+
+function showConditionImpact(name){
+  const data = CONDITION_IMPACT[name];
+  if(!data) return;
+  const iconMap = { negatief:'❌', positief:'✅', info:'ℹ️' };
+  const rows = data.acties.map(a =>
+    `<div class="ci-row ci-${a.type}">${iconMap[a.type] || 'ℹ️'} ${a.tekst}</div>`
+  ).join('');
+  const html = `
+    <div class="ci-header" style="background:${data.color}22;border-left:3px solid ${data.color};padding:8px 12px;border-radius:4px;margin-bottom:10px;">
+      <div style="font-family:var(--font-display);font-weight:700;font-size:0.9rem;color:${data.color};">${name}</div>
+      <div style="font-size:0.8rem;color:var(--text-muted);margin-top:2px;">${data.effect}</div>
+    </div>
+    ${rows}
+    <div style="margin-top:12px;text-align:right;">
+      <button class="btn" onclick="this.closest('.modal').remove()" style="font-size:0.75rem;padding:5px 14px;">Sluiten</button>
+    </div>`;
+  // Maak een klein modal
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
+  modal.innerHTML = `<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;max-width:420px;width:100%;max-height:80vh;overflow-y:auto;">
+    <div style="font-family:var(--font-display);font-size:0.65rem;letter-spacing:0.12em;color:var(--text-muted);margin-bottom:8px;">CONDITION EFFECT OP JOUW BEURT</div>
+    ${html}
+  </div>`;
+  modal.addEventListener('click', e => { if(e.target === modal) modal.remove(); });
+  document.body.appendChild(modal);
+}
+
+// ── SHARED INVENTORY ─────────────────────────────────────────────────────────
+function toggleSharedInventory(btn){
+  const body = document.getElementById('shared-inv-body');
+  if(!body) return;
+  const open = body.style.display === 'none' || body.style.display === '';
+  body.style.display = open ? 'block' : 'none';
+  if(btn) btn.textContent = open ? '▲ Verbergen' : '▼ Tonen';
+  if(open) renderSharedInventory();
+}
+
+function renderSharedInventory(){
+  const list = document.getElementById('shared-inventory-list');
+  if(!list) return;
+  const items = state.sharedInventory || [];
+  if(items.length === 0){
+    list.innerHTML = '<div style="text-align:center;padding:12px;color:var(--text-muted);font-style:italic;font-size:0.8rem;">Geen gedeelde items.</div>';
+    return;
+  }
+  list.innerHTML = items.map((item, i) => `
+    <div class="shared-inv-row">
+      <input class="shared-inv-name" value="${item.name || ''}" placeholder="Item naam..." oninput="updateSharedItem(${i},'name',this.value)">
+      <input class="shared-inv-qty" type="number" value="${item.qty || 1}" min="0" oninput="updateSharedItem(${i},'qty',this.value)" style="width:50px;">
+      <button class="btn" onclick="removeSharedItem(${i})" style="padding:3px 8px;font-size:0.75rem;color:var(--accent-danger);">✕</button>
+    </div>`).join('');
+}
+
+function addSharedInventoryItem(){
+  if(!state.sharedInventory) state.sharedInventory = [];
+  state.sharedInventory.push({ name:'', qty:1 });
+  renderSharedInventory();
+  saveData();
+}
+
+function updateSharedItem(i, field, val){
+  if(!state.sharedInventory) return;
+  state.sharedInventory[i][field] = field === 'qty' ? (parseInt(val) || 0) : val;
+  saveData();
+}
+
+function removeSharedItem(i){
+  if(!state.sharedInventory) return;
+  state.sharedInventory.splice(i, 1);
+  renderSharedInventory();
+  saveData();
 }

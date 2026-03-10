@@ -41,6 +41,8 @@ var state = {
   // Notes
   notesSession: '', notesCampaign: '', notesTodo: '',
   languages: '', personality: '', tools: '',
+  chosenLanguages: [], // Talen gekozen tijdens character creation
+  bgAbilityBonus: null, // { primary: 'STR', secondary: 'DEX' } of null voor vrije keuze
   // Settings
   theme: 'light', levelupChoices: {},
   showExhaustion: true,
@@ -78,7 +80,7 @@ const SUBCLASSES_2024 = {
   'Wizard': ["Abjurer", "Diviner", "Evoker", "Illusionist"],
 };
 const SPECIES_2024 = ["Aasimar", "Dragonborn", "Dwarf", "Elf", "Gnome", "Goliath", "Halfling", "Human", "Orc", "Tiefling"];
-const BACKGROUNDS_2024 = ["Acolyte", "Artisan", "Charlatan", "Criminal", "Entertainer", "Farmer", "Guard", "Guide", "Hermit", "Merchant", "Noble", "Sage", "Sailor", "Soldier", "Wayfarer"];
+const BACKGROUNDS_2024 = ["Acolyte", "Artisan", "Charlatan", "Criminal", "Entertainer", "Farmer", "Guard", "Guide", "Hermit", "Merchant", "Noble", "Sage", "Sailor", "Scribe", "Soldier", "Wayfarer"];
 
 // ════════════════════════════════════════════════════
 //   SPECIES FEATURES (2024 PHB)
@@ -163,14 +165,22 @@ const CLASS_FEATURES_2024 = {
       {name: 'Steady Aim', desc: 'Bonus Action (als je niet beweegt): krijg advantage op attack deze beurt.', maxUses: 0}
     ],
     5: [
+      {name: 'Cunning Strike', desc: 'Bij Sneak Attack damage: voeg een effect toe (kost 1d6 Sneak Attack dice). Poison (1d6): CON save of Poisoned 1 min. Trip (1d6): DEX save of Prone (Large of kleiner). Withdraw (1d6): beweeg halve Speed zonder Opportunity Attacks. Save DC = 8 + DEX mod + Prof Bonus.', maxUses: 0},
       {name: 'Uncanny Dodge', desc: 'Reaction: halve damage van een attack die je kan zien.', maxUses: 0}
+    ],
+    6: [
+      {name: 'Expertise', desc: 'Kies 2 extra skill proficiencies voor dubbele Proficiency Bonus (Expertise). Dit is je tweede Expertise na level 1.', maxUses: 0}
+    ],
+    7: [
+      {name: 'Evasion', desc: 'Als je een DEX saving throw mag maken voor halve schade: succes = geen schade, faal = halve schade. Werkt niet als je Incapacitated bent.', maxUses: 0},
+      {name: 'Reliable Talent', desc: 'Bij ability checks met skill of tool proficiency: behandel een d20 roll van 9 of lager als een 10.', maxUses: 0}
     ]
   },
   
   'Fighter': {
     1: [
       {name: 'Fighting Style', desc: 'Kies een vechtstijl (Archery, Defense, Dueling, Great Weapon Fighting, Protection, Two-Weapon Fighting).', maxUses: 0},
-      {name: 'Second Wind', desc: 'Bonus Action: herstel 1d10 + Fighter level HP.', maxUses: 1, recharge: 'short'},
+      {name: 'Second Wind', desc: 'Bonus Action: herstel 1d10 + Fighter level HP. Uses schalen: 2 (lvl 1-4), 3 (lvl 5-9), 4 (lvl 10+). Herstel 1 use per Short Rest, alle bij Long Rest.', maxUses: 2, recharge: 'short'},
       {name: 'Weapon Mastery', desc: 'Kies 3 wapens voor mastery properties. Wissel per Long Rest.', maxUses: 0}
     ],
     2: [
@@ -182,6 +192,10 @@ const CLASS_FEATURES_2024 = {
     ],
     5: [
       {name: 'Extra Attack', desc: 'Attack actie: 2 attacks in plaats van 1.', maxUses: 0}
+    ],
+    9: [
+      {name: 'Indomitable', desc: 'Als je een saving throw faalt: reroll met een bonus gelijk aan je Fighter level. Je moet de nieuwe roll gebruiken. 1x per Long Rest (2x vanaf lvl 13, 3x vanaf lvl 17).', maxUses: 1, recharge: 'long'},
+      {name: 'Tactical Master', desc: 'Bij een attack met een wapen waarvan je de mastery property gebruikt: je kunt die property vervangen door Push, Sap of Slow voor die aanval.', maxUses: 0}
     ]
   },
   
@@ -191,10 +205,11 @@ const CLASS_FEATURES_2024 = {
       {name: 'Arcane Recovery', desc: 'Bij Short Rest: herstel spell slots tot max level = ceil(Wizard lvl / 2). 1× per Long Rest.', maxUses: 1, recharge: 'long'},
       {name: 'Ritual Casting', desc: 'Cast Ritual spells uit je spellbook zonder slot, +10 min cast time.', maxUses: 0}
     ],
-    2: [
-      {name: 'Scholar', desc: 'Bij Investigation/Nature check: add INT mod + Prof Bonus, zelfs als al proficient.', maxUses: 0}
-    ],
-    3: [] // Subclass keuze
+    2: [],
+    3: [], // Subclass keuze
+    5: [
+      {name: 'Memorize Spell', desc: 'Na elke Short Rest: bestudeer je spellbook en vervang 1 prepared Wizard spell (level 1+) door een andere spell uit je spellbook.', maxUses: 0}
+    ]
   },
   
   'Cleric': {
@@ -206,14 +221,20 @@ const CLASS_FEATURES_2024 = {
       {name: 'Channel Divinity', desc: 'Divine Spark (aura heal/damage) of domain power. Prof Bonus × per Long Rest.', maxUses: 2, recharge: 'long'}
     ],
     5: [
-      {name: 'Smite Undead', desc: 'Turn Undead nu ook doet radiant damage = WIS mod.', maxUses: 0}
+      {name: 'Sear Undead', desc: 'Wanneer je Turn Undead gebruikt: gooi WIS mod × d8 radiant damage (min 1d8). Elke undead die de saving throw mislukt neemt deze extra radiant schade. Dit beëindigt de Turn niet.', maxUses: 0}
+    ],
+    7: [
+      {name: 'Blessed Strikes', desc: 'Kies een optie: Divine Strike - 1x per beurt +1d8 Necrotic of Radiant damage bij weapon hit (jij kiest type). Of Potent Spellcasting - voeg WIS modifier toe aan schade van Cleric cantrips.', maxUses: 0}
+    ],
+    10: [
+      {name: 'Divine Intervention', desc: 'Magic action: cast een Cleric spell van level 5 of lager zonder spell slot en zonder Material components. 1x per Long Rest.', maxUses: 1, recharge: 'long'}
     ]
   },
   
   'Paladin': {
     1: [
       {name: 'Spellcasting', desc: 'CHA spellcasting. Prepare CHA mod + half Paladin level spells.', maxUses: 0},
-      {name: 'Lay on Hands', desc: 'Actie: raak creature, herstel HP uit pool (Paladin level × 5). Restore pool bij Long Rest.', maxUses: 0},
+      {name: 'Lay on Hands', desc: 'Bonus Action: raak een creature en herstel HP uit je healing pool (Paladin level × 5 HP totaal). Ook: 5 HP uitgeven om Poisoned te genezen. Restore bij Long Rest.', maxUses: 0},
       {name: 'Weapon Mastery', desc: 'Kies 2 wapens voor mastery. Wissel per Long Rest.', maxUses: 0}
     ],
     2: [
@@ -226,6 +247,15 @@ const CLASS_FEATURES_2024 = {
     5: [
       {name: 'Extra Attack', desc: 'Attack actie: 2 attacks.', maxUses: 0},
       {name: 'Faithful Steed', desc: 'Cast Find Steed als Ritual zonder material component.', maxUses: 0}
+    ],
+    6: [
+      {name: 'Aura of Protection', desc: 'Jij en bondgenoten binnen 10 ft krijgen +CHA modifier op alle saving throws (min +1). Inactief als Incapacitated.', maxUses: 0}
+    ],
+    9: [
+      {name: 'Abjure Foes', desc: 'Magic action: besteed 1 Channel Divinity. Kies CHA mod x creatures (min 1) binnen 60 ft. WIS save of Frightened 1 min (of tot ze schade nemen). Frightened: kunnen per beurt bewegen, actie OF bonus action nemen.', maxUses: 0}
+    ],
+    10: [
+      {name: 'Aura of Courage', desc: 'Jij en bondgenoten in jouw Aura of Protection zijn immuun voor de Frightened condition.', maxUses: 0}
     ]
   },
   
@@ -244,12 +274,21 @@ const CLASS_FEATURES_2024 = {
     ],
     5: [
       {name: 'Extra Attack', desc: 'Attack actie: 2 attacks.', maxUses: 0}
+    ],
+    6: [
+      {name: 'Roving', desc: 'Je Speed stijgt met 10 ft zolang je geen Heavy armor draagt. Je krijgt ook een Climb Speed en Swim Speed gelijk aan je Speed.', maxUses: 0}
+    ],
+    9: [
+      {name: 'Expertise', desc: 'Kies 2 skill proficiencies voor Expertise (dubbele Proficiency Bonus).', maxUses: 0}
+    ],
+    10: [
+      {name: 'Tireless', desc: 'Magic action: geef jezelf 1d8 + WIS modifier Temporary HP (WIS modifier x per Long Rest, min 1x). Bij Short Rest: Exhaustion level -1.', maxUses: 0}
     ]
   },
   
   'Barbarian': {
     1: [
-      {name: 'Rage', desc: 'Bonus Action: +2 damage melee attacks, resistance bludgeoning/piercing/slashing, advantage op STR checks/saves. 1 min. Prof Bonus × per Long Rest.', maxUses: 2, recharge: 'long'},
+      {name: 'Rage', desc: 'Bonus Action: activeer Rage (1 min). Voordelen: +2 schade (stijgt: +3 op lvl 9, +4 op lvl 16), resistance bludgeoning/piercing/slashing, advantage op STR checks/saves. Uses: 2 (lvl 1-2), 3 (lvl 3-5), 4 (lvl 6-11), 5 (lvl 12-16), 6 (lvl 17-19), onbeperkt (lvl 20). Schaling wordt bijgehouden in Combat tab.', maxUses: 2, recharge: 'long'},
       {name: 'Unarmored Defense', desc: 'AC = 10 + DEX mod + CON mod (geen armor).', maxUses: 0},
       {name: 'Weapon Mastery', desc: 'Kies 2 wapens voor mastery. Wissel per Long Rest.', maxUses: 0}
     ],
@@ -263,6 +302,13 @@ const CLASS_FEATURES_2024 = {
     5: [
       {name: 'Extra Attack', desc: 'Attack actie: 2 attacks.', maxUses: 0},
       {name: 'Fast Movement', desc: '+10 ft speed (geen Heavy armor).', maxUses: 0}
+    ],
+    7: [
+      {name: 'Feral Instinct', desc: 'Je instincten zijn zo haarscherp dat je Advantage hebt op Initiative rolls.', maxUses: 0},
+      {name: 'Instinctive Pounce', desc: 'Als onderdeel van de Bonus Action om Rage te activeren: beweeg tot halve Speed.', maxUses: 0}
+    ],
+    9: [
+      {name: 'Brutal Strike', desc: 'Bij Reckless Attack: forgo Advantage op 1 STR-based attack roll. Bij treffer: +1d10 extra schade (zelfde type) + kies effect: Forceful Blow (push target 15 ft, jij beweegt 15 ft mee zonder Opportunity Attacks) of Hamstring Blow (target Speed -15 ft tot start jouw volgende beurt).', maxUses: 0}
     ]
   },
   
@@ -277,7 +323,16 @@ const CLASS_FEATURES_2024 = {
     ],
     3: [], // Subclass
     5: [
-      {name: 'Font of Inspiration', desc: 'Bardic Inspiration nu Short Rest recovery.', maxUses: 0}
+      {name: 'Font of Inspiration', desc: 'Bardic Inspiration nu Short of Long Rest recovery. Besteed een spell slot (geen actie) om 1 gebruikte Bardic Inspiration terug te krijgen.', maxUses: 0}
+    ],
+    7: [
+      {name: 'Countercharm', desc: 'Reaction: als jij of een bondgenoot binnen 30 ft een saving throw faalt voor Charmed of Frightened: hergooi die saving throw met Advantage.', maxUses: 0}
+    ],
+    9: [
+      {name: 'Expertise', desc: 'Kies 2 extra skill proficiencies voor Expertise (dubbele Proficiency Bonus). Dit is je tweede Expertise na level 2.', maxUses: 0}
+    ],
+    10: [
+      {name: 'Magical Secrets', desc: 'Wanneer je Bard level stijgt en je Prepared Spells toenemen: nieuwe spells mogen gekozen worden uit de Bard, Cleric, Druid of Wizard lijsten. Ze tellen als Bard spells.', maxUses: 0}
     ]
   },
   
@@ -292,7 +347,10 @@ const CLASS_FEATURES_2024 = {
       {name: 'Wild Companion', desc: 'Cast Find Familiar als Ritual zonder material component.', maxUses: 0}
     ],
     5: [
-      {name: 'Wild Resurgence', desc: 'Bij Wild Shape: herstel 1 spell slot level 1-3. 1× per Long Rest.', maxUses: 1, recharge: 'long'}
+      {name: 'Wild Resurgence', desc: 'Geen Wild Shape meer over? Besteed een spell slot (geen actie) om 1 Wild Shape use te krijgen. Of: besteed 1 Wild Shape (geen actie) voor een level 1 spell slot (1x per Long Rest).', maxUses: 0}
+    ],
+    7: [
+      {name: 'Elemental Fury', desc: 'Kies een optie: Potent Spellcasting - voeg WIS modifier toe aan schade van Druid cantrips. Of Primal Strike - 1x per beurt bij weapon hit of Wild Shape Beast-aanval: +1d8 Cold, Fire, Lightning of Thunder schade (kies type bij treffer).', maxUses: 0}
     ]
   },
   
@@ -302,7 +360,7 @@ const CLASS_FEATURES_2024 = {
       {name: 'Unarmored Defense', desc: 'AC = 10 + DEX mod + WIS mod (geen armor/shield).', maxUses: 0}
     ],
     2: [
-      {name: 'Monk Ki Points', desc: 'Ki = Monk level. Besteed voor Flurry of Blows (2 unarmed strikes), Patient Defense (Dodge), Step of the Wind (Disengage/Dash + jump distance ×2). Restore bij Short/Long Rest.', maxUses: 2, recharge: 'short'},
+      {name: "Monk's Focus (Focus Points)", desc: 'Focus Points = Monk level. Besteed voor: Flurry of Blows (1 punt, Bonus Action: 2 Unarmed Strikes), Patient Defense (1 punt, Bonus Action: Disengage + Dodge), Step of the Wind (1 punt, Bonus Action: Disengage + Dash, jump distance ×2). Save DC = 8 + Prof + WIS. Herstellen na Short of Long Rest.', maxUses: 2, recharge: 'short'},
       {name: 'Unarmored Movement', desc: '+10 ft speed (geen armor/shield). Schaalt.', maxUses: 0}
     ],
     3: [
@@ -313,14 +371,27 @@ const CLASS_FEATURES_2024 = {
     ],
     5: [
       {name: 'Extra Attack', desc: 'Attack actie: 2 attacks.', maxUses: 0},
-      {name: 'Stunning Strike', desc: 'Bij hit met Monk weapon: spend 1 Ki, target maakt CON save (DC 8 + Prof + WIS) of is Stunned tot end of je next turn.', maxUses: 0}
+      {name: 'Stunning Strike', desc: 'Bij hit met Monk weapon of Unarmed Strike: spend 1 Focus Point. CON save (DC 8 + Prof + WIS) of Stunned tot start jouw volgende beurt.', maxUses: 0}
+    ],
+    6: [
+      {name: 'Empowered Strikes', desc: 'Je Unarmed Strikes doen Force damage of hun normale damage type — jij kiest bij elke treffer.', maxUses: 0}
+    ],
+    7: [
+      {name: 'Evasion', desc: 'Als je een DEX saving throw mag maken voor halve schade: succes = geen schade, faal = halve schade. Werkt niet als je Incapacitated bent.', maxUses: 0}
+    ],
+    9: [
+      {name: 'Acrobatic Movement', desc: 'Zolang je geen armor draagt of shield vasthoudt: je kunt op je beurt over verticale oppervlakken en vloeistoffen lopen zonder te vallen.', maxUses: 0}
+    ],
+    10: [
+      {name: 'Heightened Focus', desc: 'Verbeteringen op Focus Point abilities: Flurry of Blows — 3 Unarmed Strikes i.p.v. 2. Patient Defense — ontvang Temporary HP gelijk aan 2× Martial Arts die rolls. Step of the Wind — neem een willing creature binnen 5 ft mee (Large of kleiner), geen Opportunity Attacks voor jou of dat creature.', maxUses: 0},
+      {name: 'Self-Restoration', desc: 'Aan het einde van elk van je beurten: verwijder één van de volgende condities van jezelf: Charmed, Frightened of Poisoned. Bovendien lijd je niet langer aan Exhaustion door gebrek aan voedsel of water.', maxUses: 0}
     ]
   },
   
   'Sorcerer': {
     1: [
       {name: 'Spellcasting', desc: 'CHA spellcasting. Spells known volgens tabel.', maxUses: 0},
-      {name: 'Innate Sorcery', desc: 'Bonus Action: 1 min, +1 spell attack, enemies disadvantage op saves, of +1 AC. Prof Bonus × per Long Rest.', maxUses: 2, recharge: 'long'}
+      {name: 'Innate Sorcery', desc: 'Bonus Action: activeer 1 minuut. Effect: Advantage op spell attack rolls én je spell save DC stijgt met +1. 2× per Long Rest. (Niet +1 AC — dat is fout; de juiste bonussen zijn advantage op spell attacks en +1 spell save DC.)', maxUses: 2, recharge: 'long'}
     ],
     2: [
       {name: 'Font of Magic', desc: 'Sorcery Points = Sorcerer level. Restore bij Long Rest. Spend voor Metamagic.', maxUses: 0},
@@ -328,21 +399,30 @@ const CLASS_FEATURES_2024 = {
     ],
     3: [], // Subclass
     5: [
-      {name: 'Sorcerous Restoration', desc: 'Bij Short Rest: herstel Sorcery Points = half Sorcerer level. 1× per Long Rest.', maxUses: 1, recharge: 'long'}
+      {name: 'Sorcerous Restoration', desc: 'Bij Short Rest: herstel Sorcery Points = half Sorcerer level (afgerond naar beneden). 1× per Long Rest.', maxUses: 1, recharge: 'long'}
+    ],
+    7: [
+      {name: 'Sorcery Incarnate', desc: 'Geen Innate Sorcery meer over? Je kunt het alsnog activeren voor 2 Sorcery Points (Bonus Action). Bovendien: terwijl Innate Sorcery actief is, mag je 2 Metamagic opties tegelijk toepassen op dezelfde spell.', maxUses: 0}
+    ],
+    10: [
+      {name: 'Metamagic', desc: 'Leer 2 extra Metamagic opties naar keuze. Totaal nu 4 Metamagic opties.', maxUses: 0}
     ]
   },
   
   'Warlock': {
     1: [
-      {name: 'Pact Magic', desc: 'CHA spellcasting. Spell slots = alle zelfde level. Restore bij Short Rest.', maxUses: 0},
-      {name: 'Eldritch Invocations', desc: 'Kies 2 invocations. Meer bij higher levels.', maxUses: 0}
+      {name: 'Pact Magic', desc: 'CHA spellcasting. Spell slots = alle zelfde level. Restore bij Short of Long Rest.', maxUses: 0},
+      {name: 'Eldritch Invocations', desc: 'Kies 2 invocations. Meer bij higher levels. Vervang 1 invocation bij elk Warlock level omhoog.', maxUses: 0}
     ],
     2: [
-      {name: 'Magical Cunning', desc: 'Actie: herstel alle Pact Magic spell slots. 1× per Long Rest.', maxUses: 1, recharge: 'long'}
+      {name: 'Magical Cunning', desc: 'Actie: herstel alle Pact Magic spell slots (max: helft van max slots, afgerond naar boven). 1× per Long Rest.', maxUses: 1, recharge: 'long'}
     ],
     3: [], // Subclass + Pact Boon
     5: [
       {name: 'Deepened Pact', desc: 'Pact Boon verbeteringen (afhankelijk van Pact of the Blade/Chain/Tome).', maxUses: 0}
+    ],
+    9: [
+      {name: 'Contact Patron', desc: 'Contact Other Plane is altijd prepared. Je kunt het 1× per Long Rest casten zonder spell slot om direct contact te leggen met je patroon — de saving throw slaagt automatisch.', maxUses: 1, recharge: 'long'}
     ]
   }
 };
@@ -425,9 +505,71 @@ const BACKGROUND_FEATS_2024 = {
   'Noble':      'Skilled',
   'Sage':       'Magic Initiate',
   'Sailor':     'Tavern Brawler',
+  'Scribe':     'Skilled',
   'Soldier':    'Savage Attacker',
   'Wayfarer':   'Lucky',
 };
+
+// ════════════════════════════════════════════════════
+//   BACKGROUND ABILITY SCORE BONUSSEN — PHB 2024
+//   Elke background geeft 3 abilities; de speler kiest:
+//   optie A: +2 op één, +1 op een andere
+//   optie B: +1 op alle drie
+//   (PHB 2024 p.38: "increase one of those scores by 2
+//    and a different one by 1, or increase all three by 1")
+// ════════════════════════════════════════════════════
+const BACKGROUND_ABILITIES_2024 = {
+  'Acolyte':     ['INT', 'WIS', 'CHA'],
+  'Artisan':     ['STR', 'DEX', 'INT'],
+  'Charlatan':   ['DEX', 'CON', 'CHA'],
+  'Criminal':    ['DEX', 'CON', 'INT'],
+  'Entertainer': ['STR', 'DEX', 'CHA'],
+  'Farmer':      ['STR', 'CON', 'WIS'],
+  'Guard':       ['STR', 'INT', 'WIS'],
+  'Guide':       ['DEX', 'CON', 'WIS'],
+  'Hermit':      ['CON', 'WIS', 'CHA'],
+  'Merchant':    ['CON', 'INT', 'CHA'],
+  'Noble':       ['INT', 'WIS', 'CHA'],
+  'Sage':        ['CON', 'INT', 'WIS'],
+  'Sailor':      ['STR', 'DEX', 'WIS'],
+  'Scribe':      ['DEX', 'INT', 'WIS'],
+  'Soldier':     ['STR', 'DEX', 'CON'],
+  'Wayfarer':    ['DEX', 'WIS', 'CHA'],
+};
+
+// ════════════════════════════════════════════════════
+//   BACKGROUND SKILL PROFICIENCIES — PHB 2024
+//   Elke background geeft 2 vaste skill proficiencies
+// ════════════════════════════════════════════════════
+const BACKGROUND_SKILLS_2024 = {
+  'Acolyte':     ['Insight', 'Religion'],
+  'Artisan':     ['Investigation', 'Persuasion'],
+  'Charlatan':   ['Deception', 'SleightOfHand'],
+  'Criminal':    ['Deception', 'Stealth'],
+  'Entertainer': ['Acrobatics', 'Performance'],
+  'Farmer':      ['AnimalHandling', 'Nature'],
+  'Guard':       ['Athletics', 'Perception'],
+  'Guide':       ['Stealth', 'Survival'],
+  'Hermit':      ['Medicine', 'Religion'],
+  'Merchant':    ['Insight', 'Persuasion'],
+  'Noble':       ['History', 'Persuasion'],
+  'Sage':        ['Arcana', 'History'],
+  'Sailor':      ['Athletics', 'Perception'],
+  'Scribe':      ['Investigation', 'Perception'],
+  'Soldier':     ['Athletics', 'Intimidation'],
+  'Wayfarer':    ['Insight', 'Stealth'],
+};
+
+// ════════════════════════════════════════════════════
+//   BACKGROUND LANGUAGES — PHB 2024
+//   Elke background geeft 2 extra talen
+//   (Common is altijd beschikbaar, species bepaalt extra taal)
+// ════════════════════════════════════════════════════
+const STANDARD_LANGUAGES_2024 = [
+  'Common', 'Common Sign Language', 'Draconic', 'Dwarvish', 'Elvish',
+  'Giant', 'Gnomish', 'Goblin', 'Halfling', 'Orc', 'Celestial',
+  'Deep Speech', 'Infernal', 'Primordial', 'Sylvan', 'Undercommon'
+];
 
 // Tool proficiencies per achtergrond (PHB 2024)
 // null = keuze door speler (wordt bijgehouden in state.backgroundTools)
@@ -445,6 +587,7 @@ const BACKGROUND_TOOLS_2024 = {
   'Noble':      { fixed: [], choice: { label: 'Gaming Set (keuze)', options: 'gaming_sets' } },
   'Sage':       { fixed: ["Calligrapher's Supplies"], choice: null },
   'Sailor':     { fixed: ["Navigator's Tools"], choice: null },
+  'Scribe':     { fixed: ["Calligrapher's Supplies"], choice: null },
   'Soldier':    { fixed: [], choice: { label: 'Gaming Set (keuze)', options: 'gaming_sets' } },
   'Wayfarer':   { fixed: ["Thieves' Tools"], choice: null },
 };
@@ -535,7 +678,7 @@ const SUBCLASS_FEATURES_2024 = {
   // ── BARBARIAN ─────────────────────────────────────
   'Path of the Berserker': {
     3: [
-      { name: 'Frenzy', desc: 'Als je Rage activeert: gooi bij elke Bonus Action een extra melee attack. Na de Rage: 1 level Exhaustion.', maxUses: 0 },
+      { name: 'Frenzy', desc: 'Als je Reckless Attack gebruikt terwijl je Rage actief is: de eerste keer dat je een creature raakt op je beurt met een STR-gebaseerde aanval, deal je extra schade. Rol een aantal d6\'s gelijk aan je Rage Damage bonus. Zelfde damage type als het wapen.', maxUses: 0 },
     ],
     6: [
       { name: 'Mindless Rage', desc: 'Tijdens Rage ben je immuun voor Charmed en Frightened condition.', maxUses: 0 },
@@ -612,7 +755,7 @@ const SUBCLASS_FEATURES_2024 = {
   // ── RANGER ───────────────────────────────────────
   'Gloom Stalker': {
     3: [
-      { name: 'Gloom Stalker Spells', desc: 'Altijd prepared: Disguise Self (3), Fear (5). Kosten geen Prepared slot.', maxUses: 0 },
+      { name: 'Gloom Stalker Spells', desc: 'Altijd prepared: Disguise Self (lvl 3). Rope Trick (lvl 5). Fear (lvl 9). Greater Invisibility (lvl 13). Seeming (lvl 17). Kosten geen Prepared slot.', maxUses: 0 },
       { name: 'Dread Ambusher', desc: 'Voeg WIS modifier toe aan Initiative. In eerste ronde combat: +10 ft movement, extra attack met +1d8 damage. 1× per Long Rest.', maxUses: 1, recharge: 'long' },
       { name: 'Umbral Sight', desc: 'Darkvision 60 ft (stapelt). In duisternis: onzichtbaar voor creatures die afhankelijk zijn van darkvision.', maxUses: 0 },
     ],
@@ -691,7 +834,7 @@ const SUBCLASS_FEATURES_2024 = {
   'Path of the Zealot': {
     3: [
       { name: 'Divine Fury', desc: 'Eerste creature dat je raakt per beurt tijdens Rage: +1d6 + halve Barbarian level extra schade (necrotic of radiant, kies bij level 3).', maxUses: 0 },
-      { name: 'Warrior of the Gods', desc: 'Als een spell je leven herstelt of je terugbrengt uit de dood, kosten de components of slot niets extra. Je lichaam hoeft niet intact te zijn voor resurrectie.', maxUses: 0 },
+      { name: 'Warrior of the Gods', desc: 'Je hebt een pool van 4 d12\'s. Bonus Action: besteed dobbelstenen uit de pool, rol ze en herstel HP gelijk aan het totaal. Pool herstelt bij Long Rest. Stijgt naar 5 op lvl 6, 6 op lvl 12, 7 op lvl 17.', maxUses: 0 },
     ],
     6: [
       { name: 'Fanatical Focus', desc: '1× per Rage: als je een saving throw mislukt, mag je opnieuw rollen (met advantage niet van toepassing).', maxUses: 1, recharge: 'long' },
@@ -760,9 +903,9 @@ const SUBCLASS_FEATURES_2024 = {
 
   'War Domain': {
     3: [
-      { name: 'War Domain Spells', desc: 'Altijd prepared: Divine Favor (1), Shield of Faith (1), Magic Weapon (3), Spiritual Weapon (3).', maxUses: 0 },
+      { name: 'War Domain Spells', desc: 'Altijd prepared: Guiding Bolt, Magic Weapon, Shield of Faith, Spiritual Weapon (lvl 3). Crusader\'s Mantle, Spirit Guardians (lvl 5). Fire Shield, Freedom of Movement (lvl 7). Hold Monster, Steel Wind Strike (lvl 9).', maxUses: 0 },
       { name: 'War Priest', desc: 'Als je de Attack actie gebruikt: maak 1 extra wapenattack als Bonus Action. Proficiency Bonus × per Long Rest.', maxUses: 2, recharge: 'long' },
-      { name: 'Guided Strike', desc: 'Channel Divinity: als je een attack roll maakt, voeg +10 toe aan de roll (na de roll, voor de uitkomst).', maxUses: 0 },
+      { name: 'Guided Strike', desc: 'Channel Divinity: als jij of een creature binnen 30 ft een attack roll mist, voeg +10 toe aan de roll. Voor een ander creature\'s aanval: kost je Reaction.', maxUses: 0 },
     ],
     6: [
       { name: "War God\'s Blessing", desc: 'Als een ally binnen 30 ft een attack roll maakt: Reaction om Channel Divinity te gebruiken — geef die ally +10 op de roll.', maxUses: 0 },

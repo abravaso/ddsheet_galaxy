@@ -1,23 +1,338 @@
+## v71.2 — Spell zoeken: "Alleen mijn klasse" filter
+**Datum:** 2026-03-09
+
+### Spell zoek-verbetering
+- Nieuwe checkbox **"Mijn klasse"** (standaard aan) naast de zoekbalk in de Spreuk Bewerken modal
+- Als de filter aan staat en het zoekveld leeg is: **browse-modus** — toont direct alle spells van je klasse, gesorteerd op level en naam
+- Als de filter aan staat en je typt: zoekresultaten worden beperkt tot je klasse-spells
+- Als de filter uit staat: zoek door alle 253 spells (oude gedrag)
+- Checkbox verbergt automatisch als er geen klasse is gekozen
+- Label toont de actuele klassennaam (bijv. "Cleric" i.p.v. "Mijn klasse")
+- Max resultaten verhoogd van 8 naar 20 bij klassefilter (meer ruimte om te browsen)
+- Resultaten gesorteerd op level (cantrips eerst) dan alfabetisch
+- Teller "X resultaten — typ meer om te verfijnen" bij meer dan 20 hits
+
+## v71.1 — UX: "Vrij" spell filter (geen concentratie)
+**Datum:** 2026-03-09
+
+### U1 — Spell filter "Vrij" (geen concentratie)
+- Nieuwe filterknop **"Vrij"** in de Spreuken-tab naast de bestaande "Concentratie" filter
+- Toont alleen spells die geen concentratie vereisen — ideaal als je al concentreert op een spell
+- Knop licht subtiel paars op (pulse-animatie) wanneer je actief concentreert, als visuele hint
+- Werkt samen met alle bestaande filters (data-advanced, verborgen in beginner-modus)
+- Geen extra actie nodig: filter wordt automatisch gereset bij tab-wissel
+
+### U3 — Inventory zoekbalk clear-knop
+- Bleek al aanwezig (✕ knop naast zoekbalk + categorie-dropdown) — geen wijziging nodig
+
+## v71 — PHB 2024 correctheidsaudit: 18 fixes
+**Datum:** 2026-03-09
+
+### Subclass features correcties (data.js, SUBCLASS_FEATURES_2024)
+
+1. **Berserker Frenzy herschreven** — Oude 2014-beschrijving ("extra melee attack als Bonus Action + Exhaustion na Rage") vervangen door PHB 2024 versie: bij Reckless Attack tijdens Rage deal je extra schade op eerste hit per beurt (Rage Damage bonus x d6). Geen Exhaustion meer.
+   - *Bron: PHB 2024 p.54, "Path of the Berserker — Level 3: Frenzy"*
+
+2. **Zealot Warrior of the Gods herschreven** — Oude 2014-beschrijving ("gratis resurrectie") vervangen door PHB 2024 versie: pool van 4 d12's, Bonus Action om HP te herstellen, schaalt op lvl 6/12/17.
+   - *Bron: PHB 2024 p.57, "Path of the Zealot — Level 3: Warrior of the Gods"*
+
+3. **War Domain Spells gecorrigeerd** — "Divine Favor" verwijderd (staat niet in War Domain). Correct: Guiding Bolt, Magic Weapon, Shield of Faith, Spiritual Weapon (lvl 3) + hogere levels toegevoegd.
+   - *Bron: PHB 2024 p.77, "War Domain Spells table"*
+
+4. **War Priest uses gecorrigeerd** — Was "Prof Bonus x per Long Rest", correct is "WIS modifier (min 1) per Short of Long Rest".
+   - *Bron: PHB 2024 p.77, "Level 3: War Priest"*
+
+5. **War God's Blessing herschreven** — Oude beschrijving ("+10 op ally attack roll") vervangen door PHB 2024: Channel Divinity besteden om Shield of Faith of Spiritual Weapon te casten zonder slot en zonder Concentratie.
+   - *Bron: PHB 2024 p.77, "Level 6: War God's Blessing"*
+
+6. **Guided Strike uitgebreid** — Nu ook voor allies binnen 30 ft (kost Reaction), niet alleen voor jezelf.
+   - *Bron: PHB 2024 p.77, "Level 3: Guided Strike"*
+
+7. **Gloom Stalker Spells gecorrigeerd** — Fear stond op verkeerd level. Rope Trick (lvl 5), Greater Invisibility (lvl 13), Seeming (lvl 17) toegevoegd.
+   - *Bron: PHB 2024 p.125, "Gloom Stalker Spells table"*
+
+8. **Gloom Stalker Dread Ambusher herschreven** — Oude beschrijving ("extra attack met +1d8") vervangen door PHB 2024: Dreadful Strike 2d6 Psychic, WIS mod uses per LR, +10 ft speed eerste ronde.
+   - *Bron: PHB 2024 p.125, "Level 3: Dread Ambusher"*
+
+9. **Oath of Glory Peerless Athlete gecorrigeerd** — "Carry/push/drag/lift x10" verwijderd (staat niet in PHB 2024). Correct: jump distance +10 ft.
+   - *Bron: PHB 2024 p.113, "Level 3: Peerless Athlete"*
+
+### Class features correcties (data.js, CLASS_FEATURES_2024)
+
+10. **Ranger Favored Enemy herschreven** — Oude 2014-beschrijving ("Bonus Action: mark een creature") vervangen door PHB 2024: altijd Hunter's Mark prepared, gratis casten zonder slot (schaalt met level).
+    - *Bron: PHB 2024 p.119, "Level 1: Favored Enemy"*
+
+11. **Ranger Deft Explorer herschreven** — Oude 2014-beschrijving ("Kies Canny of Roving") vervangen door PHB 2024: Expertise in 1 skill + 2 extra talen. Geen keuze meer.
+    - *Bron: PHB 2024 p.120, "Level 2: Deft Explorer"*
+
+12. **Wizard level 2 "Scholar" verwijderd** — Dit feature bestaat niet in PHB 2024. Wizard heeft geen level 2 class feature.
+    - *Bron: PHB 2024 p.167, Wizard Features table — geen entry op level 2*
+
+13. **Monk Uncanny Metabolism toegevoegd** (level 2) — Ontbrekend feature: bij Initiative roll met 0 Focus Points, herstel alle Focus Points + rol 1 Hit Die voor HP. 1x per Long Rest.
+    - *Bron: PHB 2024 p.104, "Level 2: Uncanny Metabolism"*
+
+14. **Cleric Channel Divinity recharge gecorrigeerd** — Was 'long', correct is 'short' (herstel 1 use bij Short Rest, alle bij Long Rest).
+    - *Bron: PHB 2024 p.70, "Level 2: Channel Divinity"*
+
+### Actiondata correcties (actiondata.js, CLASS_ACTIONS)
+
+15. **Sorcerer Innate Sorcery: type action -> bonus, minLevel 5 -> 1** — PHB 2024: het is een Bonus Action vanaf level 1.
+    - *Bron: PHB 2024 p.139, "Level 1: Innate Sorcery"*
+
+16. **Ranger Hunter's Mark: type action -> bonus** — Hunter's Mark is een Bonus Action spell. Casting beschrijving bijgewerkt met gratis uses scaling.
+    - *Bron: PHB 2024 p.119, "Level 1: Favored Enemy" + spell description*
+
+17. **Wizard War Bond entry verwijderd** — Was per ongeluk onder Wizard geplaatst, hoort alleen bij Fighter (Eldritch Knight).
+
+18. **Wizard Sculpt Spells: reaction -> action, minLevel 2 -> 3** — Het is onderdeel van het casten (geen Reaction). Beschikbaar vanaf subclass level 3, niet 2.
+    - *Bron: PHB 2024 p.174, "Evoker — Level 3: Sculpt Spells"*
+
+### Background data correcties
+
+19. **Artisan skills gecorrigeerd** — "History" vervangen door "Investigation" conform PHB 2024.
+    - *Bron: PHB 2024 p.178, "Artisan — Skill Proficiencies: Investigation and Persuasion"*
+
+20. **Scribe achtergrond toegevoegd** aan BACKGROUNDS_2024, BACKGROUND_SKILLS_2024 (Investigation, Perception), BACKGROUND_ABILITIES_2024 (DEX, INT, WIS), BACKGROUND_FEATS_2024 (Skilled), BACKGROUND_TOOLS_2024 (Calligrapher's Supplies). Was al aanwezig in equipment/tool data maar ontbrak in deze lijsten.
+    - *Bron: PHB 2024 p.183, "Scribe"*
+
+### Sear Undead correctie (actiondata.js)
+
+21. **Sear Undead beschrijving gecorrigeerd** — "WIS mod Radiant schade aan Undead die hun save slagen" is fout. PHB 2024: WIS mod x d8 Radiant schade aan Undead die hun save MISLUKKEN. Scaling bijgewerkt (2d8 lvl 7, 3d8 lvl 13, 4d8 lvl 18).
+    - *Bron: PHB 2024 p.71, "Level 5: Sear Undead"*
+
+## v70 — Sticky balk, Conditions impact, Spells auto-hide, Gedeeld inventory
+**Datum:** 2026-03-05
+
+### A7/A8 — Sticky HP + Conditions balk
+- Nieuwe sticky balk direct onder de tabs, altijd zichtbaar op elke tab
+- Toont HP (huidige / max) met kleurcodering: groen (>50%), oranje (25-50%), rood pulsend (<25%)
+- Klikken op HP-blok navigeert naar Karakter-tab
+- Actieve conditions als klikbare badges: rood voor negatieve conditions, groen voor positieve
+- Balk update automatisch bij HP-wijzigingen en condition-toggles
+
+### A4 — Condition impact op acties
+- Klikken op een condition-badge in de sticky balk opent een popup
+- Popup toont per condition precies wat je WEL en NIET meer kunt doen (PHB 2024)
+- Alle 14 PHB 2024 conditions gedekt: Blinded, Charmed, Deafened, Frightened, Grappled, Incapacitated, Invisible, Paralyzed, Petrified, Poisoned, Prone, Restrained, Stunned, Unconscious
+- Kleurgecodeerd: ❌ negatief, ✅ positief, ℹ️ info
+
+### A6 — Spells tab auto-hide voor niet-casters
+- Spells tab verbergt automatisch bij niet-caster klassen (Barbarian, Fighter, Monk, Rogue)
+- Caster klassen (Bard, Cleric, Druid, Paladin, Ranger, Sorcerer, Warlock, Wizard) zien de tab altijd
+- Handmatige override via Instellingen blijft werken (Zichtbaar / Verborgen forceert de keuze)
+- Tab herrefresht bij klasse-wijziging
+
+### A5 — Inventory splitsen (persoonlijk + gedeeld)
+- Nieuwe sectie "🤝 Gedeeld (groep)" bovenaan de Inventory-tab, collapsible
+- Groepsgeld (CP/SP/GP/PP) apart bijhouden
+- Gedeelde items toevoegen/bewerken/verwijderen
+- Persoonlijk gedeelte duidelijk gelabeld
+- sharedInventory opgeslagen in karakter state
+
+### Bronnen PHB 2024
+- Conditions: PHB 2024 Appendix C (Rules Glossary) p.363-377
+  - Blinded p.363, Charmed p.363, Deafened p.365, Frightened p.367
+  - Grappled p.367, Incapacitated p.369, Invisible p.370, Paralyzed p.371
+  - Petrified p.372, Poisoned p.372, Prone p.372, Restrained p.373
+  - Stunned p.376, Unconscious p.377
+
+## v69 — Actie-tab: Acties per klasse (PHB 2024)
+**Datum:** 2026-03-04
+
+### Nieuw
+- **Actie Overzicht** in de Actie-tab: collapsible kaart met alle acties, bonus acties en reacties voor de geselecteerde klasse + level
+- Universele acties (Attack, Dash, Disengage, Dodge, Help, Hide, Influence, Magic, Ready, Search, Study, Utilize) altijd zichtbaar
+- Opportunity Attack als universele reactie
+- Klasse-specifieke data voor alle 12 PHB 2024 klassen: Barbarian, Bard, Cleric, Druid, Fighter, Monk, Paladin, Ranger, Rogue, Sorcerer, Warlock, Wizard
+- Automatisch gefilterd op beschikbaar level (minLevel per entry)
+- Nieuwe JS module: `actiondata.js` met `CLASS_ACTIONS` data en `renderActieOverzicht()`
+- Actie overzicht herrendert automatisch bij klasse- of levelwijziging
+- Responsive layout: 2-koloms naam/beschrijving op desktop, 1-kolom op telefoon (≤520px)
+
+### Bronnen PHB 2024
+- Universele acties: PHB 2024 p.15 (Actions table)
+- Barbarian: Rage (p.51), Reckless Attack (p.52), Brutal Strike (p.53), Extra Attack (p.52)
+- Bard: Bardic Inspiration (p.59), Countercharm (p.60), Battle Magic/Cutting Words (p.63-64)
+- Cleric: Channel Divinity (p.67), Sear Undead (p.68), Divine Intervention (p.68)
+- Druid: Wild Shape (p.76), Wild Companion (p.77)
+- Fighter: Second Wind (p.90), Action Surge (p.91), Extra Attack (p.91), Battle Master maneuvers (p.93-95)
+- Monk: Monk's Focus (p.102), Deflect Attacks (p.102), Stunning Strike (p.103)
+- Paladin: Lay on Hands (p.108), Divine Smite (p.108), Channel Divinity Divine Sense (p.108)
+- Ranger: Hunter's Mark (p.114), Extra Attack (p.115), Tireless (p.115), Nature's Veil (p.116)
+- Rogue: Sneak Attack (p.129), Cunning Action (p.129), Steady Aim (p.130), Uncanny Dodge (p.130)
+- Sorcerer: Metamagic/Quickened Spell (p.141), Innate Sorcery (p.139)
+- Warlock: Pact Magic (p.152), Eldritch Blast cantrip, Misty Escape (p.159)
+
 # D&D Character Sheet — Changelog
 
 ---
 
-## Galaxy v1 (dd_sheet_galaxy)
-**Compatibiliteitsbuild voor Samsung Galaxy Tab 4 (Android 4.x)**
+## v68
+**Nieuwe UI tabstructuur (PHB 2024 — Roadmap Stap 4)**
 
-- Aparte build aangemaakt als `dd_sheet_galaxy` voor gebruik op oudere Android-tablets
-- **CSS custom properties fallback**: hardcoded kleurwaarden toegevoegd vóór de `:root` variabelen, zodat browsers die geen `var()` ondersteunen (Chrome <49, Android 4.x) alsnog de juiste kleuren tonen
-- **`color-mix()` vervangen**: `.ae-row.ae-active` gebruikte `color-mix(in srgb, ...)` — vervangen door `rgba(196,154,42,0.08)` (identiek resultaat, breed ondersteund)
-- **`inset: 0` vervangen**: twee plaatsen (`.modal-overlay` en `#onboarding-modal`) gebruikten de shorthand `inset`; vervangen door expliciete `top/right/bottom/left: 0` (ondersteund vanaf Android 2.x)
-- **`aspect-ratio` verwijderd**: `.dice-btn` gebruikte `aspect-ratio: 1`; vervangen door `min-height: 70px` als equivalent voor oude browsers
-- **Service worker cache** hernoemd naar `dd-sheet-galaxy-v1` zodat de Galaxy build een eigen cache-slot heeft
-- **Paginatitel** bijgewerkt naar `D&D 2024 Character Sheet — Galaxy`
-- Alle aanpassingen zijn puur CSS/HTML — de D&D 2024 PHB spelregels en JS-logica zijn ongewijzigd
+De 8-tabs navigatie is herstructureerd naar 4 vaste hoofdtabs voor snellere toegang tijdens een sessie.
+
+### Wijzigingen
+
+**4 hoofdtabs (altijd zichtbaar in navigatie):**
+- 🧙 **Karakter** — Stats + Features + Talen samengevoegd (was: Stats tab + aparte Features tab)
+- ⚔️ **Actie** — Combat, resources, conditions, wapens (was: Combat tab)
+- 🎒 **Inventory** — Ongewijzigd
+- ✨ **Spreuken** — Ongewijzigd, verborgen voor non-casters
+
+**Overlay panels (bereikbaar via snelknoppen in Actie tab):**
+- ⬆️ Level Up — knop bovenin Actie tab
+- 🎲 Dice — knop bovenin Actie tab
+- 📝 Notities — knop bovenin Actie tab
+
+**Technische wijzigingen:**
+- `tab-stats` hernoemd naar `tab-karakter`, features-inhoud erin samengevoegd
+- `tab-combat` hernoemd naar `tab-actie`
+- `tab-features` verwijderd als losse tab (inhoud in Karakter tab)
+- Dice/Notes/LevelUp krijgen class `tab-overlay` — standaard verborgen, via `switchTab()` te openen
+- `switchTab()` bijgewerkt voor alle nieuwe tab-namen + ondersteunt nog beide varianten
+- CSS: 4-koloms grid voor nav, media query voor schermen ≤380px
+- `settings.js` en `index.html` bijgewerkt: alle `switchTab('stats')` → `switchTab('karakter')`
+
+---
+
+## v67
+**Class Features Database uitgebreid naar level 10 (PHB 2024 — Roadmap Stap 3)**
+
+De `CLASS_FEATURES_2024` database is uitgebreid van level 5 naar level 10 voor alle 12 klassen. Spelers die een karakter levelen tot level 6-10 zien nu alle correcte basis class features in hun karakterblad.
+
+### Toegevoegde features per klasse
+
+**Rogue** — level 5: Cunning Strike (ontbrak); level 6: Expertise (2e); level 7: Evasion + Reliable Talent
+**Fighter** — level 9: Indomitable + Tactical Master; Tactical Shift gecorrigeerd naar level 4/5
+**Wizard** — level 5: Memorize Spell (na Short Rest prepared spell wisselen)
+**Cleric** — level 7: Blessed Strikes (Divine Strike of Potent Spellcasting); level 10: Divine Intervention
+**Paladin** — level 6: Aura of Protection (+CHA op saves); level 9: Abjure Foes; level 10: Aura of Courage
+**Ranger** — level 6: Roving (+10 Speed + Climb/Swim); level 9: Expertise; level 10: Tireless
+**Barbarian** — level 7: Feral Instinct + Instinctive Pounce; level 9: Brutal Strike
+**Bard** — level 7: Countercharm; level 9: Expertise (2e); level 10: Magical Secrets; Font of Inspiration gecorrigeerd
+**Druid** — level 5: Wild Resurgence beschrijving gecorrigeerd; level 7: Elemental Fury
+**Monk** — level 5: Stunning Strike beschrijving gecorrigeerd; level 6: Empowered Strikes; level 7: Evasion; level 9: Acrobatic Movement; level 10: Heightened Focus + Self-Restoration
+**Sorcerer** — level 7: Sorcery Incarnate; level 10: Metamagic (2 extra opties)
+**Warlock** — level 9: Contact Patron; Pact Magic + Magical Cunning beschrijvingen gecorrigeerd
+
+### Combat resource trackers — ontbrekende nieuwe features (hotfix)
+- **Fighter**: Indomitable (level 9) pip-tracker toegevoegd in Combat tab
+- **Warlock**: Contact Patron (level 9) + Magical Cunning (level 2) trackers toegevoegd
+- **Cleric**: Nieuwe `crCleric()` functie — Channel Divinity + Divine Intervention tracker
+- **Ranger**: Nieuwe `crRanger()` functie — Favored Enemy + Tireless tracker
+- **Sorcerer**: Nieuwe `crSorcerer()` functie — Sorcery Points + Innate Sorcery + Sorcerous Restoration
+- **Bard**: Nieuwe `crBard()` functie — Bardic Inspiration tracker (met juiste die-schaling en Short/Long Rest)
+- Cleric, Ranger, Sorcerer en Bard toonden voorheen **geen** Combat tab resources — opgelost
+
+- Rogue: p.129-130 | Fighter: p.91-92 | Wizard: p.165-167 | Cleric: p.69-70
+- Paladin: p.110-111 | Ranger: p.120-121 | Barbarian: p.51-52
+- Bard: p.59-60 | Druid: p.80-81 | Monk: p.102-103
+- Sorcerer: p.140-141 | Warlock: p.153-154
+
+---
+
+## v66
+**Level-Up correctheid (PHB 2024 — Roadmap Stap 2)**
+
+Alle bekende PHB 2024 fouten in klasse-features en de level-up wizard zijn gecorrigeerd.
+
+### C1: ASI validatie verplicht vóór Level Up
+- Speler moet nu verplicht een ASI keuze maken (+2/+1/Feat) voordat Level Up knop werkt
+- Toast + goudkleurige highlight op de wizard-opties als de keuze ontbreekt
+- Na Level Up: ASI modal opent automatisch voor ability score toewijzing
+- Ability scores worden direct bijgewerkt in state en gereflecteerd in alle stats
+- Cap van 20 blijft van kracht (PHB 2024 p.35)
+
+### C3: Fighter ASI levels — bevestigd correct
+- Fighter krijgt ASI op level 4, 6, 8, 12, 14, 16 conform PHB 2024 tabel p.91
+- Level 6 ASI was al aanwezig in FIGHTER_LEVELS ✅
+
+### C4: Rogue ASI levels — bevestigd correct
+- Rogue krijgt ASI op level 4, 8, 10, 12, 16 conform PHB 2024
+- Level 10 ASI was al aanwezig in ROGUE_LEVELS ✅
+
+### C5: Barbarian Rage — beschrijving en wizard info bijgewerkt
+- data.js: Rage beschrijving toont nu complete scaling tabel (2→3→4→5→6→∞ uses, +2→+3→+4 damage)
+- Level-up wizard level 3: toont nu "Nu 3 Rage uses (was 2)"
+- Level-up wizard level 6: toont nu "Nu 4 uses, schade stijgt naar +3"
+- Level-up wizard level 9: bevestigt dat Rage damage +3 blijft op level 9
+- Combat tab crBarbarian() schaalt al correct op basis van level ✅
+- Bron: PHB 2024 Barbarian Features tabel
+
+### C6: Fighter Second Wind — wizard info bijgewerkt
+- Level-up wizard level 5: toont nu "Second Wind: nu 3 uses" + Tactical Shift uitleg
+- Level-up wizard level 10: toont nu "Second Wind: nu 4 uses"
+- data.js: maxUses al correct op 2 (start) ✅
+- Bron: PHB 2024 p.86 Fighter Features tabel, Second Wind kolom
+
+### C7: Monk — Focus Points correct
+- Feature heet "Monk's Focus (Focus Points)" — bevestigd aanwezig ✅
+- Bron: PHB 2024 p.107 "Level 2: Monk's Focus"
+
+### C8: Paladin Lay on Hands — Bonus Action correct
+- data.js: "Bonus Action: raak een creature..." — bevestigd aanwezig ✅
+- Bron: PHB 2024 Paladin klasse
+
+### C9: Cleric — Sear Undead correct
+- Feature naam en beschrijving correct: "Sear Undead" met WIS mod × d8 radiant ✅
+- Bron: PHB 2024 p.70
+
+### C10: Sorcerer Innate Sorcery — correcte beschrijving aanwezig
+- "Advantage op spell attack rolls + +1 spell save DC" — bevestigd correct ✅
+- Bron: PHB 2024 Sorcerer klasse
+
+---
+
+
+## v65
+**Character Creation correctheid (PHB 2024 — Roadmap Stap 1)**
+
+Volledige implementatie van de PHB 2024 character creation regels in de onboarding wizard.
+
+### Nieuw: BACKGROUND_ABILITIES_2024 data (B2)
+- Alle 15 achtergronden hebben nu correcte ability score bonus data: +2 op primary ability, +1 op secondary
+- Gebaseerd op PHB 2024 hoofdstuk 2 (Determine Origin)
+
+### Nieuw: BACKGROUND_SKILLS_2024 data (B4)
+- Alle 15 achtergronden geven automatisch 2 skill proficiencies
+- Worden verwerkt in `skillProf` bij het aanmaken van het karakter
+
+### Nieuw: STANDARD_LANGUAGES_2024 data (B5)
+- Volledige lijst van standaard talen (PHB 2024)
+
+### Wizard volgorde aangepast (B6)
+- Achtergrond wordt nu **vóór** ability scores gekozen (correcte PHB 2024 volgorde)
+- Nieuwe stapvolgorde: naam → ras → klasse → tools → achtergrond → bg-tools → bg-abilities → scores → skills → equipment → bg-equipment → talen → klaar
+
+### Nieuw: Stap bg-abilities (B7)
+- Toont welke ability score bonussen (+2/+1) de gekozen achtergrond geeft
+- Toont automatisch meegekregen skill proficiencies
+- Toont de Origin Feat van de achtergrond
+- Scores-scherm toont banner met bg-bonussen als herinnering
+
+### Nieuw: Ability score bonussen automatisch toepassen (B1)
+- Bij `obFinish()` worden +2 en +1 bonussen direct opgeteld bij de gekozen scores
+- Max ability score blijft 20 (PHB 2024 cap)
+
+### Nieuw: Background skills automatisch in skillProf (B3)
+- `obFinish()` verwerkt nu zowel klasse-skills als achtergrond-skills in `skillProf`
+- Geen overlap-probleem: beide worden op 'prof' gezet
+
+### Nieuw: Talen stap (B5)
+- Nieuwe wizard-stap 'talen' vóór 'klaar'
+- Speler kiest 2 extra talen uit de standaard talen lijst
+- Common wordt altijd automatisch toegevoegd
+- Talen worden opgeslagen als komma-gescheiden string in `state.languages`
+
+### Karakter-samenvatting uitgebreid
+- Toont nu: ability bonussen, bg-skills en gekozen talen in het overzichtscherm
 
 ---
 
 ## v64
 **Concentratie-herinnering bij schade (PHB 2024)**
+
 
 - Als je geconcentreerd bent op een spreuk en je ontvangt schade via de HP-tracker, verschijnt er automatisch een toast-melding
 - De melding toont de naam van de actieve concentratiespread en de DC die gegooid moet worden

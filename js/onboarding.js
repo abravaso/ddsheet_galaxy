@@ -3,7 +3,7 @@
 //   Stap-voor-stap karakter aanmaken voor nieuwe spelers
 // ════════════════════════════════════════════════════
 
-const ONBOARDING_STEPS = ['naam', 'ras', 'klasse', 'tools', 'scores', 'skills', 'equipment', 'achtergrond', 'bg-tools', 'bg-equipment', 'klaar'];
+const ONBOARDING_STEPS = ['naam', 'ras', 'klasse', 'tools', 'achtergrond', 'bg-tools', 'bg-abilities', 'scores', 'skills', 'equipment', 'bg-equipment', 'talen', 'klaar'];
 
 // Klasse metadata: speelstijl, hit die, saving throws, skill keuzes
 const CLASS_META = {
@@ -155,7 +155,7 @@ let ob = {
 function obStep(n){ return ONBOARDING_STEPS[n]; }
 
 function openOnboarding(){
-  ob = { step: 0, name: '', species: '', charClass: '', scores: {}, scoreAssignments: {}, skills: [], toolChoices: [], background: '', alignment: '', equipmentOption: null, equipmentChoices: {}, bgToolChoice: null, bgEquipmentOption: null, scoreMethod: 'standard', diceRolls: {}, pointBuyPoints: 27, pointBuyScores: { STR:8, DEX:8, CON:8, INT:8, WIS:8, CHA:8 } };
+  ob = { step: 0, name: '', species: '', charClass: '', scores: {}, scoreAssignments: {}, skills: [], toolChoices: [], background: '', alignment: '', equipmentOption: null, equipmentChoices: {}, bgToolChoice: null, bgEquipmentOption: null, scoreMethod: 'standard', diceRolls: {}, pointBuyPoints: 27, pointBuyScores: { STR:8, DEX:8, CON:8, INT:8, WIS:8, CHA:8 }, chosenLanguages: [], bgAbilityMode: 'twoPlusOne', bgAbilityPrimary: null, bgAbilitySecondary: null };
   document.getElementById('onboarding-modal').classList.add('open');
   obRender();
 }
@@ -264,6 +264,17 @@ function obValidate(){
       obShowError('Kies een uitrustingsoptie (A of B).'); return false;
     }
   }
+  if(step === 'bg-abilities'){
+    if(ob.bgAbilityMode === 'twoPlusOne'){
+      if(!ob.bgAbilityPrimary){ obShowError('Kies welke ability +2 krijgt (Stap 1).'); return false; }
+      if(!ob.bgAbilitySecondary){ obShowError('Kies welke ability +1 krijgt (Stap 2).'); return false; }
+    }
+  }
+  if(step === 'talen'){
+    if(!ob.chosenLanguages || ob.chosenLanguages.length < 2){
+      obShowError('Kies 2 extra talen.'); return false;
+    }
+  }
   return true;
 }
 
@@ -293,12 +304,14 @@ function obRender(){
   else if(step === 'ras')      html += obStepRas();
   else if(step === 'klasse')   html += obStepKlasse();
   else if(step === 'tools')    html += obStepTools();
-  else if(step === 'scores')   html += obStepScores();
-  else if(step === 'skills')   html += obStepSkills();
   else if(step === 'achtergrond') html += obStepAchtergrond();
   else if(step === 'bg-tools')    html += obStepBgTools();
-  else if(step === 'bg-equipment') html += obStepBgEquipment();
+  else if(step === 'bg-abilities') html += obStepBgAbilities();
+  else if(step === 'scores')   html += obStepScores();
+  else if(step === 'skills')   html += obStepSkills();
   else if(step === 'equipment')   html += obStepEquipment();
+  else if(step === 'bg-equipment') html += obStepBgEquipment();
+  else if(step === 'talen')    html += obStepTalen();
   else if(step === 'klaar')    html += obStepKlaar();
 
   html += `</div>
@@ -517,10 +530,28 @@ function obStepScores(){
     Sorcerer:['CHA','CON'], Warlock:['CHA','CON'], Wizard:['INT','CON']
   };
   const important = classImportant[ob.charClass] || [];
+  // Toon welke abilities bonus kunnen krijgen van achtergrond
+  const bgAbilityList = (typeof BACKGROUND_ABILITIES_2024 !== 'undefined') ? BACKGROUND_ABILITIES_2024[ob.background] : null;
 
   // Methode-kiezer
-  let html = `<div class="ob-step-title">Ability Scores</div>
-    <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">`;
+  let html = `<div class="ob-step-title">Ability Scores</div>`;
+
+  // Toon welke abilities bonus krijgen van achtergrond
+  if(bgAbilityList && bgAbilityList.length){
+    const modeLabel = ob.bgAbilityMode === 'allOne'
+      ? `+1 op ${bgAbilityList.join(', ')}`
+      : (ob.bgAbilityPrimary && ob.bgAbilitySecondary)
+        ? `+2 ${ob.bgAbilityPrimary}, +1 ${ob.bgAbilitySecondary}`
+        : `keuze uit ${bgAbilityList.join(', ')}`;
+    html += `
+      <div style="background:rgba(200,184,154,0.12);border:1px solid var(--accent);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:0.8rem;">
+        🎒 <strong>${ob.background}</strong> geeft: <strong>${modeLabel}</strong>
+        <span style="color:var(--text-muted);"> — worden na toewijzing opgeteld</span>
+      </div>
+    `;
+  }
+
+  html += `<div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">`;
   [{id:'standard',label:'🎯 Standard Array',desc:'Vaste waarden: 15,14,13,12,10,8'},
    {id:'dice',label:'🎲 Dice Rolling',desc:'4d6, laagste weg — klassiek!'},
    {id:'pointbuy',label:'⚖️ Point Buy',desc:'27 punten vrij verdelen'}
@@ -885,8 +916,224 @@ function obStepAchtergrond(){
   return html;
 }
 
-function obSelectBg(bg){ ob.background = bg; ob.bgToolChoice = null; ob.bgEquipmentOption = null; obRender(); }
+function obSelectBg(bg){ ob.background = bg; ob.bgToolChoice = null; ob.bgEquipmentOption = null; ob.bgAbilityMode = 'twoPlusOne'; ob.bgAbilityPrimary = null; ob.bgAbilitySecondary = null; obRender(); }
 function obSelectAlignment(a){ ob.alignment = ob.alignment === a ? '' : a; obRender(); }
+
+// ── Stap: Achtergrond Ability Score Bonussen ──────────
+function obStepBgAbilities(){
+  const bg = ob.background;
+  const abilities = (typeof BACKGROUND_ABILITIES_2024 !== 'undefined') ? BACKGROUND_ABILITIES_2024[bg] : null;
+  const skills = (typeof BACKGROUND_SKILLS_2024 !== 'undefined') ? BACKGROUND_SKILLS_2024[bg] : [];
+  const mode = ob.bgAbilityMode || 'twoPlusOne'; // 'twoPlusOne' of 'allOne'
+  const primary = ob.bgAbilityPrimary; // welke ability de +2 krijgt
+
+  const skillNames = {
+    Athletics:'Athletics', Acrobatics:'Acrobatics', SleightOfHand:'Sleight of Hand', Stealth:'Stealth',
+    Arcana:'Arcana', History:'History', Investigation:'Investigation', Nature:'Nature', Religion:'Religion',
+    AnimalHandling:'Animal Handling', Insight:'Insight', Medicine:'Medicine', Perception:'Perception', Survival:'Survival',
+    Deception:'Deception', Intimidation:'Intimidation', Performance:'Performance', Persuasion:'Persuasion'
+  };
+
+  let html = `
+    <div class="ob-step-title">📊 Ability Score Bonussen</div>
+    <div class="ob-step-desc">
+      De <strong>${bg}</strong> achtergrond geeft bonussen op 3 abilities. Kies hoe je ze verdeelt (PHB 2024):
+    </div>
+  `;
+
+  // Keuze: +2/+1 of +1/+1/+1
+  html += `
+    <div style="display:flex;gap:10px;margin:12px 0;flex-wrap:wrap;">
+      <div onclick="obSetBgAbilityMode('twoPlusOne')" style="
+        flex:1;min-width:120px;padding:12px;border-radius:10px;cursor:pointer;text-align:center;
+        border:2px solid ${mode==='twoPlusOne'?'var(--accent)':'var(--border)'};
+        background:${mode==='twoPlusOne'?'rgba(200,184,154,0.15)':'var(--bg-card)'};
+        transition:all 0.15s;">
+        <div style="font-size:1.1rem;font-weight:800;color:${mode==='twoPlusOne'?'var(--accent)':'var(--text)'};">+2 / +1</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:3px;">Eén +2, één +1</div>
+      </div>
+      <div onclick="obSetBgAbilityMode('allOne')" style="
+        flex:1;min-width:120px;padding:12px;border-radius:10px;cursor:pointer;text-align:center;
+        border:2px solid ${mode==='allOne'?'var(--accent)':'var(--border)'};
+        background:${mode==='allOne'?'rgba(200,184,154,0.15)':'var(--bg-card)'};
+        transition:all 0.15s;">
+        <div style="font-size:1.1rem;font-weight:800;color:${mode==='allOne'?'var(--accent)':'var(--text)'};">+1 / +1 / +1</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:3px;">Alle drie +1</div>
+      </div>
+    </div>
+  `;
+
+  // De 3 abilities tonen
+  if(abilities && abilities.length === 3){
+    if(mode === 'allOne'){
+      // Alle drie +1 — gewoon tonen, geen extra keuze
+      html += `
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:16px;margin:12px 0;">
+          <div style="font-weight:600;margin-bottom:10px;color:var(--text);">Elke ability krijgt +1:</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            ${abilities.map(ab => `
+              <div style="flex:1;min-width:70px;padding:10px;border-radius:8px;background:rgba(200,184,154,0.12);border:1px solid var(--accent);text-align:center;">
+                <div style="font-size:1.4rem;font-weight:800;color:var(--accent);">+1</div>
+                <div style="font-weight:700;font-size:0.9rem;">${ab}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div style="margin-top:10px;font-size:0.78rem;color:var(--text-muted);">✅ Totaal: +3 verdeeld over ${abilities.join(', ')}</div>
+        </div>
+      `;
+    } else {
+      // +2/+1 modus — stap 1: kies +2, stap 2: kies +1 uit de overige twee
+      const secondary = ob.bgAbilitySecondary;
+
+      // Stap 1: kies welke ability +2 krijgt
+      html += `
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:16px;margin:12px 0;">
+          <div style="font-weight:600;margin-bottom:10px;color:var(--text);">Stap 1 — Kies welke ability <strong style="color:var(--accent);">+2</strong> krijgt:</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            ${abilities.map(ab => {
+              const isSel = primary === ab;
+              return `
+                <div onclick="obSetBgAbilityPrimary('${ab}')" style="
+                  flex:1;min-width:80px;padding:12px;border-radius:8px;cursor:pointer;text-align:center;
+                  border:2px solid ${isSel?'var(--accent)':'var(--border)'};
+                  background:${isSel?'rgba(200,184,154,0.18)':'var(--bg-card)'};
+                  transition:all 0.15s;">
+                  <div style="font-size:1.5rem;font-weight:800;color:${isSel?'var(--accent)':'var(--text-muted)'};">${isSel?'+2':'?'}</div>
+                  <div style="font-weight:700;font-size:0.9rem;">${ab}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      // Stap 2: pas zichtbaar als stap 1 gedaan is
+      if(primary){
+        const remaining = abilities.filter(a => a !== primary);
+        html += `
+          <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:16px;margin:12px 0;">
+            <div style="font-weight:600;margin-bottom:10px;color:var(--text);">Stap 2 — Kies welke ability <strong style="color:var(--accent);">+1</strong> krijgt:</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              ${remaining.map(ab => {
+                const isSel = secondary === ab;
+                return `
+                  <div onclick="obSetBgAbilitySecondary('${ab}')" style="
+                    flex:1;min-width:80px;padding:12px;border-radius:8px;cursor:pointer;text-align:center;
+                    border:2px solid ${isSel?'var(--accent)':'var(--border)'};
+                    background:${isSel?'rgba(200,184,154,0.18)':'var(--bg-card)'};
+                    transition:all 0.15s;">
+                    <div style="font-size:1.5rem;font-weight:800;color:${isSel?'var(--accent)':'var(--text-muted)'};">${isSel?'+1':'?'}</div>
+                    <div style="font-weight:700;font-size:0.9rem;">${ab}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // Samenvatting als beide keuzes gemaakt zijn
+      if(primary && secondary){
+        const zero = abilities.find(a => a !== primary && a !== secondary);
+        html += `
+          <div style="padding:12px;border-radius:8px;background:rgba(200,184,154,0.12);border:1px solid var(--accent);font-size:0.85rem;margin-top:4px;">
+            ✅ <strong>${primary}</strong> +2 &nbsp;·&nbsp; <strong>${secondary}</strong> +1 &nbsp;·&nbsp; <span style="color:var(--text-muted);">${zero} +0</span>
+          </div>
+        `;
+      }
+    }
+  }
+
+  // Skill proficiencies tonen
+  if(skills && skills.length > 0){
+    html += `
+      <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:14px;margin:10px 0;">
+        <div style="font-weight:600;margin-bottom:8px;color:var(--text);">🎯 Gratis Skill Proficiencies</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${skills.map(s => `
+            <div style="padding:6px 14px;border-radius:20px;background:rgba(200,184,154,0.15);border:1px solid var(--accent);font-size:0.85rem;font-weight:600;">
+              ✓ ${skillNames[s] || s}
+            </div>
+          `).join('')}
+        </div>
+        <div style="margin-top:8px;font-size:0.78rem;color:var(--text-muted);">Automatisch toegevoegd als proficiency.</div>
+      </div>
+    `;
+  }
+
+  // Feat tonen
+  const featName = (typeof BACKGROUND_FEATS_2024 !== 'undefined') ? BACKGROUND_FEATS_2024[bg] : null;
+  if(featName){
+    html += `
+      <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:14px;margin:10px 0;">
+        <div style="font-weight:600;margin-bottom:4px;color:var(--text);">✨ Origin Feat</div>
+        <div style="font-size:0.9rem;font-weight:600;color:var(--accent);">${featName}</div>
+        <div style="font-size:0.78rem;color:var(--text-muted);margin-top:3px;">Automatisch toegevoegd aan je features.</div>
+      </div>
+    `;
+  }
+
+  return html;
+}
+
+function obSetBgAbilityMode(mode){
+  ob.bgAbilityMode = mode;
+  if(mode === 'allOne'){ ob.bgAbilityPrimary = null; ob.bgAbilitySecondary = null; }
+  obRender();
+}
+function obSetBgAbilityPrimary(ab){ ob.bgAbilityPrimary = ab; ob.bgAbilitySecondary = null; obRender(); }
+function obSetBgAbilitySecondary(ab){ ob.bgAbilitySecondary = ab; obRender(); }
+
+// ── Stap: Talen ───────────────────────────────────────
+function obStepTalen(){
+  if(!ob.chosenLanguages) ob.chosenLanguages = [];
+  const languages = (typeof STANDARD_LANGUAGES_2024 !== 'undefined') ? STANDARD_LANGUAGES_2024 : ['Common','Elvish','Dwarvish','Draconic'];
+
+  let html = `
+    <div class="ob-step-title">🗣️ Talen</div>
+    <div class="ob-step-desc">
+      Kies <strong>2 extra talen</strong>. Je karakter kent altijd <strong>Common</strong> plus de taal van je species. 
+      De achtergrond geeft 2 vrij te kiezen talen. (PHB 2024)
+    </div>
+    <div class="ob-skill-count ${ob.chosenLanguages.length >= 2 ? 'ob-count-done' : ''}">${ob.chosenLanguages.length} / 2 gekozen</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+  `;
+
+  languages.filter(l => l !== 'Common').forEach(lang => {
+    const selected = ob.chosenLanguages.includes(lang);
+    html += `
+      <div onclick="obToggleLang('${lang}')" style="
+        padding:8px 14px;border-radius:20px;cursor:pointer;font-size:0.85rem;
+        border:2px solid ${selected ? 'var(--accent)' : 'var(--border)'};
+        background:${selected ? 'rgba(200,184,154,0.15)' : 'var(--bg-card)'};
+        color:${selected ? 'var(--accent)' : 'var(--text)'};
+        font-weight:${selected ? '600' : '400'};
+        transition:all 0.15s;
+      ">${selected ? '✓ ' : ''}${lang}</div>
+    `;
+  });
+
+  html += `</div>
+    <div style="margin-top:14px;padding:10px;border-radius:8px;background:var(--bg-card);border:1px solid var(--border);font-size:0.78rem;color:var(--text-muted);">
+      ✅ Je kent altijd: <strong>Common</strong> (plus je species taal via je ras).
+    </div>
+  `;
+
+  return html;
+}
+
+function obToggleLang(lang){
+  if(!ob.chosenLanguages) ob.chosenLanguages = [];
+  if(ob.chosenLanguages.includes(lang)){
+    ob.chosenLanguages = ob.chosenLanguages.filter(l => l !== lang);
+  } else {
+    if(ob.chosenLanguages.length >= 2){
+      obShowError('Je kan maar 2 extra talen kiezen.'); return;
+    }
+    ob.chosenLanguages.push(lang);
+  }
+  obRender();
+}
 
 // ── Stap: Achtergrond Tool Keuze ─────────────────────
 function obStepBgTools(){
@@ -1019,8 +1266,29 @@ function obStepKlaar(){
       <div class="ob-summary-details">
         <div class="ob-summary-item"><span>❤️ Start HP</span><strong>${startHP} (${hitDie} max + CON)</strong></div>
         <div class="ob-summary-item"><span>🎒 Achtergrond</span><strong>${ob.background}</strong></div>
+        ${(()=>{
+          const bgAb = (typeof BACKGROUND_ABILITIES_2024 !== 'undefined') ? BACKGROUND_ABILITIES_2024[ob.background] : null;
+          if(!bgAb || !bgAb.length) return '';
+          let label;
+          if(ob.bgAbilityMode === 'allOne'){
+            label = bgAb.map(a => `+1 ${a}`).join(', ');
+          } else if(ob.bgAbilityPrimary && ob.bgAbilitySecondary){
+            const zero = bgAb.find(a => a !== ob.bgAbilityPrimary && a !== ob.bgAbilitySecondary);
+            label = `+2 ${ob.bgAbilityPrimary}, +1 ${ob.bgAbilitySecondary}, +0 ${zero}`;
+          } else {
+            label = 'niet volledig ingesteld';
+          }
+          return `<div class="ob-summary-item"><span>📊 Ability Bonussen</span><strong>${label}</strong></div>`;
+        })()}
         <div class="ob-summary-item"><span>🧠 Skills</span><strong>${ob.skills.map(s => ({Athletics:'Athletics',Acrobatics:'Acrobatics',SleightOfHand:'Sleight of Hand',Stealth:'Stealth',Arcana:'Arcana',History:'History',Investigation:'Investigation',Nature:'Nature',Religion:'Religion',AnimalHandling:'Animal Handling',Insight:'Insight',Medicine:'Medicine',Perception:'Perception',Survival:'Survival',Deception:'Deception',Intimidation:'Intimidation',Performance:'Performance',Persuasion:'Persuasion'}[s] || s)).join(', ')}</strong></div>
+        ${(()=>{
+          const bgSk = (typeof BACKGROUND_SKILLS_2024 !== 'undefined') ? BACKGROUND_SKILLS_2024[ob.background] : [];
+          if(!bgSk || !bgSk.length) return '';
+          const nm = {Athletics:'Athletics',Acrobatics:'Acrobatics',SleightOfHand:'Sleight of Hand',Stealth:'Stealth',Arcana:'Arcana',History:'History',Investigation:'Investigation',Nature:'Nature',Religion:'Religion',AnimalHandling:'Animal Handling',Insight:'Insight',Medicine:'Medicine',Perception:'Perception',Survival:'Survival',Deception:'Deception',Intimidation:'Intimidation',Performance:'Performance',Persuasion:'Persuasion'};
+          return `<div class="ob-summary-item"><span>📖 BG Skills</span><strong>${bgSk.map(s=>nm[s]||s).join(', ')}</strong></div>`;
+        })()}
         <div class="ob-summary-item"><span>🛠️ Tools</span><strong>${toolsDisplay}</strong></div>
+        <div class="ob-summary-item"><span>🗣️ Talen</span><strong>Common${ob.chosenLanguages && ob.chosenLanguages.length ? ', ' + ob.chosenLanguages.join(', ') : ''}</strong></div>
         ${ob.alignment ? `<div class="ob-summary-item"><span>⚖️ Uitlijning</span><strong>${ob.alignment}</strong></div>` : ''}
         ${(()=>{
           const eqData = (typeof CLASS_STARTING_EQUIPMENT !== 'undefined') ? CLASS_STARTING_EQUIPMENT[ob.charClass] : null;
@@ -1071,6 +1339,19 @@ function obFinish(){
     else { const idx = ob.scoreAssignments[ab]; scores[ab] = idx !== undefined ? STANDARD_ARRAY[idx] : 10; }
   });
 
+  // Achtergrond ability score bonussen toepassen (PHB 2024)
+  const bgAbilityList = (typeof BACKGROUND_ABILITIES_2024 !== 'undefined') ? BACKGROUND_ABILITIES_2024[ob.background] : null;
+  if(bgAbilityList && bgAbilityList.length === 3){
+    if(ob.bgAbilityMode === 'allOne'){
+      bgAbilityList.forEach(ab => { scores[ab] = Math.min(20, (scores[ab] || 10) + 1); });
+    } else {
+      const pri = ob.bgAbilityPrimary;
+      const sec = ob.bgAbilitySecondary;
+      if(pri) scores[pri] = Math.min(20, (scores[pri] || 10) + 2);
+      if(sec) scores[sec] = Math.min(20, (scores[sec] || 10) + 1);
+    }
+  }
+
   const hitDie = CLASS_META[ob.charClass]?.hitDie || 'd8';
   const dieSize = parseInt(hitDie.replace('d',''));
   const conMod = Math.floor((scores.CON - 10) / 2);
@@ -1086,9 +1367,12 @@ function obFinish(){
   const saves = saveProfs[ob.charClass] || {};
   const savingThrowProf = { STR:false,DEX:false,CON:false,INT:false,WIS:false,CHA:false, ...saves };
 
-  // Skill proficiencies
+  // Skill proficiencies: klasse skills + achtergrond skills
   const skillProf = Object.fromEntries(Object.keys(state.skillProf || {}).map(k => [k, 'none']));
   ob.skills.forEach(s => { skillProf[s] = 'prof'; });
+  // Achtergrond skills automatisch toevoegen (PHB 2024)
+  const bgSkills = (typeof BACKGROUND_SKILLS_2024 !== 'undefined') ? BACKGROUND_SKILLS_2024[ob.background] : [];
+  if(bgSkills) bgSkills.forEach(s => { if(skillProf[s] !== undefined) skillProf[s] = 'prof'; });
 
   // Tool proficiencies: combineer vaste klasse tools + gekozen tools + achtergrond tools
   let toolsList = [];
@@ -1321,7 +1605,8 @@ function obFinish(){
     concentrationSpell: '',
     coins: {cp:0,sp:0,ep:0,gp:startGP,pp:0},
     notesSession: '', notesCampaign: '', notesTodo: '',
-    languages: '', languageList: [],
+    languages: ['Common', ...(ob.chosenLanguages || [])].join(', '),
+    languageList: ['Common', ...(ob.chosenLanguages || [])],
     personality: '', tools: toolsString,
     toolChoices: ob.toolChoices || [], // Bewaar klasse-keuze tools apart voor weergave
     backgroundTools: (() => {

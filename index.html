@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>D&D 2024 Character Sheet — Galaxy</title>
+<title>D&D 2024 Character Sheet</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2a2418">
 <meta name="mobile-web-app-capable" content="yes">
@@ -32,23 +32,35 @@
 
 <!-- TABS -->
 <nav class="tabs-nav">
-  <button class="tab-btn active" data-tab="stats" onclick="switchTab('stats')">&#x1F4CA; Stats</button>
-  <button class="tab-btn" data-tab="combat" onclick="switchTab('combat')">&#x2694;&#xFE0F; Combat</button>
-  <button class="tab-btn" data-tab="spells" id="tab-btn-spells" onclick="switchTab('spells')">&#x2728; Spreuken</button>
+  <button class="tab-btn active" data-tab="karakter" onclick="switchTab('karakter')">&#x1F9D9; Karakter</button>
+  <button class="tab-btn" data-tab="actie" onclick="switchTab('actie')">&#x2694;&#xFE0F; Actie</button>
   <button class="tab-btn" data-tab="inventory" onclick="switchTab('inventory')">&#x1F392; Inventory</button>
-  <button class="tab-btn" data-tab="features" onclick="switchTab('features')">&#x1F31F; Features</button>
-  <button class="tab-btn" data-tab="dice" onclick="switchTab('dice')">&#x1F3B2; Dice</button>
-  <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">&#x1F4DD; Notities</button>
-  <button class="tab-btn" data-tab="levelup" onclick="switchTab('levelup')">&#x2B06;&#xFE0F; Level Up</button>
+  <button class="tab-btn" data-tab="spells" id="tab-btn-spells" onclick="switchTab('spells')">&#x2728; Spreuken</button>
 </nav>
 
 <main class="main-content">
+
+<!-- ══════════════════════════════════════════
+     STICKY BALK: HP + ACTIEVE CONDITIONS
+     Altijd zichtbaar bovenin, onder de tabs
+     ══════════════════════════════════════════ -->
+<div id="sticky-status-bar">
+  <!-- HP mini-display -->
+  <div id="sticky-hp" onclick="switchTab('karakter')" title="Ga naar HP tracker">
+    <span class="sticky-hp-icon">❤️</span>
+    <span id="sticky-hp-current">–</span>
+    <span class="sticky-hp-sep">/</span>
+    <span id="sticky-hp-max">–</span>
+  </div>
+  <!-- Actieve conditions badges -->
+  <div id="sticky-conditions"></div>
+</div>
 
 <!-- Validatie banner -->
 <div id="validation-banner" style="display:none;"></div>
 
 <!-- === TAB: STATS === -->
-<div id="tab-stats" class="tab-panel active">
+<div id="tab-karakter" class="tab-panel active">
 
   <div class="card">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
@@ -166,6 +178,22 @@
         <div class="stat-label">Hit Dice</div>
         <div class="stat-score" id="hit-dice-display" style="font-size:1rem;padding-top:4px;cursor:default;"></div>
       </div>
+      <!-- Passieve scores inline in stats-balk -->
+      <div class="stat-block">
+        <div class="stat-label">&#x1F441; Perception</div>
+        <div class="stat-score" id="passive-perception-inline" style="font-size:1.4rem;font-family:var(--font-display);font-weight:700;">—</div>
+        <div style="font-size:0.55rem;color:var(--text-muted);font-family:var(--font-display);margin-top:2px;">PASSIEF</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-label">&#x1F50D; Investigation</div>
+        <div class="stat-score" id="passive-investigation-inline" style="font-size:1.4rem;font-family:var(--font-display);font-weight:700;">—</div>
+        <div style="font-size:0.55rem;color:var(--text-muted);font-family:var(--font-display);margin-top:2px;">PASSIEF</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-label">&#x1F9E0; Insight</div>
+        <div class="stat-score" id="passive-insight-inline" style="font-size:1.4rem;font-family:var(--font-display);font-weight:700;">—</div>
+        <div style="font-size:0.55rem;color:var(--text-muted);font-family:var(--font-display);margin-top:2px;">PASSIEF</div>
+      </div>
     </div>
   </div>
 
@@ -174,7 +202,8 @@
     <div class="grid-3" id="ability-scores-grid"></div>
   </div>
 
-  <div class="grid-2">
+  <!-- Optie B: Skills links (breed), Saving Throws + Passief rechts gestapeld -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;">
     <div class="card">
       <div class="card-title">
         <span>Skills <span class="edu-tip" data-tip="Klik op een skill om direct te rollen! De bonus is je ability modifier + proficiency (als je proficient bent).">?</span></span>
@@ -186,27 +215,120 @@
       </div>
       <div id="skills-list"></div>
     </div>
-    <div>
-      <div class="card" data-advanced>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="card">
         <div class="card-title">Saving Throws <span class="edu-tip" data-tip="Saving throws beschermen je tegen spreuken en gevaren. De DM geeft een DC op; jij rolt 1d20 + bonus. Gelijk aan of boven DC = succes.">?</span></div>
         <div id="saves-list"></div>
       </div>
-      <div class="card" style="margin-top:12px;">
-        <div class="card-title">Passieve Scores <span class="edu-tip" data-tip="Passieve scores worden gebruikt als je niet actief zoekt. De DM vergelijkt verborgen DC's tegen jouw passieve score. Hoger = je merkt meer op zonder te zoeken.">?</span></div>
-        <div id="passive-scores" style="display:flex;gap:8px;flex-wrap:nowrap;justify-content:center;overflow:hidden;"></div>
-      </div>
     </div>
   </div>
+
+  <!-- FEATURES: 2 kolommen (klasse links, species+feats+talen rechts) -->
+  <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
+
+    <!-- Knoppen balk -->
+    <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;align-items:center;">
+      <button class="btn btn-primary" style="font-size:0.65rem;padding:5px 10px;" onclick="addFeature('class')">+ Klasse Feature</button>
+      <button class="btn" style="font-size:0.65rem;padding:5px 10px;" onclick="addFeature('species')">+ Species Trait</button>
+      <button class="btn btn-gold" style="font-size:0.65rem;padding:5px 10px;" onclick="addFeature('feat')">+ Feat</button>
+      <div style="flex:1;"></div>
+      <button class="btn" onclick="loadClassFeatures()" style="background:var(--accent);color:white;border-color:var(--accent);font-size:0.6rem;padding:4px 10px;" title="Herlaad klasse features">&#x1F504; Klasse</button>
+      <button class="btn" onclick="refreshSpeciesFeatures()" style="background:var(--accent2);color:white;border-color:var(--accent2);font-size:0.6rem;padding:4px 10px;" title="Herlaad species traits">&#x1F504; Species</button>
+    </div>
+
+    <!-- 2-koloms grid voor features -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;">
+
+      <!-- LINKER KOLOM: Klasse Features + Subklasse -->
+      <div>
+        <div class="card">
+          <div class="card-title">&#x2694;&#xFE0F; Klasse Features &amp; Subklasse</div>
+          <div id="features-class"></div>
+          <div style="text-align:center;padding:8px;display:none;" id="features-class-empty">
+            <span style="font-family:var(--font-body);font-size:0.9rem;color:var(--text-muted);font-style:italic;">Geen features. Klik &ldquo;+ Klasse Feature&rdquo;.</span>
+          </div>
+        </div>
+        <div class="card" id="features-subclass-card" style="display:none;margin-top:12px;">
+          <div class="card-title">&#x2728; Subklasse Features</div>
+          <div id="subclass-name-badge" style="font-family:var(--font-display);font-size:0.75rem;letter-spacing:0.07em;color:var(--accent-gold);margin-bottom:10px;"></div>
+          <div id="features-subclass"></div>
+          <div style="text-align:center;padding:8px;display:none;" id="features-subclass-empty">
+            <span style="font-family:var(--font-body);font-size:0.9rem;color:var(--text-muted);font-style:italic;">Geen subklasse features voor huidig level.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RECHTER KOLOM: Species Traits + Feats + Talen -->
+      <div>
+        <div class="card">
+          <div class="card-title">&#x1F9D9; Species Traits</div>
+          <div id="features-species"></div>
+          <div style="text-align:center;padding:8px;display:none;" id="features-species-empty">
+            <span style="font-family:var(--font-body);font-size:0.9rem;color:var(--text-muted);font-style:italic;">Geen traits. Klik &ldquo;+ Species Trait&rdquo;.</span>
+          </div>
+        </div>
+        <div class="card" style="margin-top:12px;">
+          <div class="card-title">&#x1F31F; Feats</div>
+          <div id="features-feat"></div>
+          <div style="text-align:center;padding:8px;display:none;" id="features-feat-empty">
+            <span style="font-family:var(--font-body);font-size:0.9rem;color:var(--text-muted);font-style:italic;">Geen feats.</span>
+          </div>
+        </div>
+        <div class="card" style="margin-top:12px;">
+          <div class="card-title" style="justify-content:space-between;">
+            <span>&#x1F5E3;&#xFE0F; Talen</span>
+            <select id="language-add-select" onchange="addLanguageTag(this.value);this.value=''" style="font-family:var(--font-display);font-size:0.58rem;letter-spacing:0.05em;border:1px solid var(--border);border-radius:4px;padding:3px 6px;background:var(--surface);color:var(--text);cursor:pointer;outline:none;">
+              <option value="">+ Taal toevoegen</option>
+              <optgroup label="Standaard">
+                <option>Common</option><option>Common Sign Language</option><option>Dwarvish</option>
+                <option>Elvish</option><option>Giant</option><option>Gnomish</option>
+                <option>Goblin</option><option>Halfling</option><option>Orcish</option>
+              </optgroup>
+              <optgroup label="Zeldzaam">
+                <option>Abyssal</option><option>Celestial</option><option>Deep Speech</option>
+                <option>Draconic</option><option>Druidic</option><option>Infernal</option>
+                <option>Primordial</option><option>Aquan</option><option>Auran</option>
+                <option>Ignan</option><option>Terran</option><option>Sylvan</option>
+                <option>Thieves' Cant</option><option>Undercommon</option>
+              </optgroup>
+            </select>
+          </div>
+          <div id="language-tags" style="display:flex;flex-wrap:wrap;gap:6px;min-height:32px;"></div>
+          <input id="language-custom" class="editable" placeholder="Aangepaste taal..." style="margin-top:8px;font-size:0.85rem;"
+                 onkeydown="if(event.key==='Enter'&&this.value.trim()){addLanguageTag(this.value.trim());this.value='';}">
+          <div style="font-family:var(--font-body);font-size:0.72rem;color:var(--text-muted);margin-top:4px;font-style:italic;">Enter om eigen taal toe te voegen</div>
+        </div>
+      </div>
+
+    </div><!-- einde features 2-koloms grid -->
+  </div><!-- einde features sectie -->
+
+<!-- === TAB: DICE === -->
 </div>
 
 <!-- === TAB: COMBAT === -->
-<div id="tab-combat" class="tab-panel">
+<div id="tab-actie" class="tab-panel">
+
+  <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+    <button class="btn" style="font-size:0.65rem;padding:5px 10px;" onclick="switchTab('levelup')">&#x2B06;&#xFE0F; Level Up</button>
+    <button class="btn" style="font-size:0.65rem;padding:5px 10px;" onclick="switchTab('dice')">&#x1F3B2; Dice</button>
+    <button class="btn" style="font-size:0.65rem;padding:5px 10px;" onclick="switchTab('notes')">&#x1F4DD; Notities</button>
+  </div>
 
   <div class="beginner-banner">🎓 Beginner-modus — sommige geavanceerde opties zijn verborgen. Klik <strong>Beginner</strong> rechtsboven om alles te zien.</div>
 
   <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
     <button class="rest-btn rest-short" onclick="doShortRest()">&#x1F31E; Short Rest</button>
     <button class="rest-btn rest-long" onclick="doLongRest()">&#x1F319; Long Rest</button>
+  </div>
+
+  <!-- 0. ACTIE OVERZICHT — PHB 2024 acties per klasse -->
+  <div class="card">
+    <div class="card-title" style="justify-content:space-between;">
+      <span>⚔️ Wat kan ik doen? <span class="edu-tip" data-tip="Overzicht van alle acties, bonus acties en reacties die jouw klasse heeft op jouw level — gebaseerd op PHB 2024.">?</span></span>
+      <button onclick="toggleActieOverzicht(this)" id="actie-overzicht-toggle" style="font-family:var(--font-display);font-size:0.55rem;letter-spacing:0.08em;padding:2px 9px;border:1px solid var(--border);border-radius:3px;background:var(--surface2);cursor:pointer;color:var(--text-muted);">▼ Tonen</button>
+    </div>
+    <div id="actie-overzicht-card" style="display:none;margin-top:8px;"></div>
   </div>
 
   <!-- 0a. ACTIE-ECONOMIE TRACKER — altijd zichtbaar tijdens gevecht -->
@@ -417,6 +539,7 @@
       <button class="spell-filter-btn" onclick="setSpellFilter('cantrip',this)">Cantrips</button>
       <button class="spell-filter-btn" onclick="setSpellFilter('prepared',this)">Prepared</button>
       <button class="spell-filter-btn" data-advanced onclick="setSpellFilter('concentration',this)">Concentratie</button>
+      <button class="spell-filter-btn" data-advanced onclick="setSpellFilter('no-conc',this)" title="Spells zonder concentratie (veilig als je al concentreert)">Vrij</button>
       <button class="spell-filter-btn" data-advanced onclick="setSpellFilter('ritual',this)">Ritueel</button>
       <button class="spell-filter-btn" data-advanced onclick="setSpellFilter('action',this)">&#x2694;&#xFE0F; Actie</button>
       <button class="spell-filter-btn" data-advanced onclick="setSpellFilter('bonus',this)">&#x26A1; Bonus</button>
@@ -433,8 +556,39 @@
 
 <!-- === TAB: INVENTORY === -->
 <div id="tab-inventory" class="tab-panel">
+  <!-- GEDEELD GEDEELTE -->
+  <div class="card" id="shared-inventory-card">
+    <div class="card-title" style="justify-content:space-between;">
+      <span>🤝 Gedeeld (groep)</span>
+      <button onclick="toggleSharedInventory(this)" style="font-family:var(--font-display);font-size:0.55rem;letter-spacing:0.08em;padding:2px 9px;border:1px solid var(--border);border-radius:3px;background:var(--surface2);cursor:pointer;color:var(--text-muted);">▼ Tonen</button>
+    </div>
+    <div id="shared-inv-body" style="display:none;margin-top:8px;">
+      <div style="font-family:var(--font-body);font-size:0.78rem;color:var(--text-muted);margin-bottom:8px;">Potions, groepsgeld, gedeelde spullen. Zichtbaar voor alle spelers.</div>
+      <!-- Gedeeld geld -->
+      <div style="margin-bottom:10px;">
+        <div style="font-family:var(--font-display);font-size:0.65rem;letter-spacing:0.1em;color:var(--text-muted);margin-bottom:6px;">💰 GROEPSGELD</div>
+        <div class="coins-row">
+          <div class="coin-col"><div class="coin-label coin-cp">CP</div><input class="coin-input" id="shared-coin-cp" value="0" oninput="saveData()"></div>
+          <div class="coin-col"><div class="coin-label coin-sp">SP</div><input class="coin-input" id="shared-coin-sp" value="0" oninput="saveData()"></div>
+          <div class="coin-col"><div class="coin-label coin-gp">GP</div><input class="coin-input" id="shared-coin-gp" value="0" oninput="saveData()"></div>
+          <div class="coin-col"><div class="coin-label coin-pp">PP</div><input class="coin-input" id="shared-coin-pp" value="0" oninput="saveData()"></div>
+        </div>
+      </div>
+      <!-- Gedeelde items -->
+      <div id="shared-inventory-list"></div>
+      <button class="btn btn-primary" style="margin-top:8px;width:100%;" onclick="addSharedInventoryItem()">+ Voeg gedeeld item toe</button>
+    </div>
+  </div>
+
+  <!-- SCHEIDINGSLIJN -->
+  <div class="section-divider" style="margin:4px 0;">
+    <div class="section-divider-line"></div>
+    <div class="section-divider-label">👤 Persoonlijk</div>
+    <div class="section-divider-line"></div>
+  </div>
+
   <div class="card">
-    <div class="card-title">&#x1F4B0; Munten</div>
+    <div class="card-title">💰 Munten (persoonlijk)</div>
     <div class="coins-row">
       <div class="coin-col" id="coin-cp-col"><div class="coin-label coin-cp">CP</div><input class="coin-input" id="coin-cp" value="0" oninput="saveData()"></div>
       <div class="coin-col"><div class="coin-label coin-sp">SP</div><input class="coin-input" id="coin-sp" value="0" oninput="saveData()"></div>
@@ -511,80 +665,7 @@
 </div>
 
 <!-- === TAB: FEATURES === -->
-<div id="tab-features" class="tab-panel">
-
-  <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
-    <button class="btn btn-primary" onclick="addFeature('class')">+ Klasse Feature</button>
-    <button class="btn" onclick="addFeature('species')">+ Species Trait</button>
-    <button class="btn btn-gold" onclick="addFeature('feat')">+ Feat</button>
-    <div style="flex:1;"></div>
-    <button class="btn" onclick="loadClassFeatures()" style="background:var(--accent);color:white;border-color:var(--accent);font-size:0.65rem;padding:6px 12px;" title="Laad class features op basis van gekozen klasse en level">&#x1F504; Refresh Class</button>
-    <button class="btn" onclick="refreshSpeciesFeatures()" title="Herlaad species traits op basis van gekozen species" style="background:var(--accent2);color:white;border-color:var(--accent2);font-size:0.65rem;padding:6px 12px;">&#x1F504; Refresh Species</button>
-  </div>
-
-  <div class="card">
-    <div class="card-title">&#x2694;&#xFE0F; Klasse Features &amp; Subklasse</div>
-    <div id="features-class"></div>
-    <div style="text-align:center;padding:8px;display:none;" id="features-class-empty">
-      <span style="font-family:var(--font-body);font-size:0.9rem;color:var(--text-muted);font-style:italic;">Geen features. Klik &ldquo;+ Klasse Feature&rdquo; om toe te voegen.</span>
-    </div>
-  </div>
-
-  <div class="card" id="features-subclass-card" style="display:none;">
-    <div class="card-title">&#x2728; Subklasse Features</div>
-    <div id="subclass-name-badge" style="font-family:var(--font-display);font-size:0.75rem;letter-spacing:0.07em;color:var(--accent-gold);margin-bottom:10px;"></div>
-    <div id="features-subclass"></div>
-    <div style="text-align:center;padding:8px;display:none;" id="features-subclass-empty">
-      <span style="font-family:var(--font-body);font-size:0.9rem;color:var(--text-muted);font-style:italic;">Geen subklasse features beschikbaar voor huidig level.</span>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-title">&#x1F9D9; Species Traits</div>
-    <div id="features-species"></div>
-    <div style="text-align:center;padding:8px;display:none;" id="features-species-empty">
-      <span style="font-family:var(--font-body);font-size:0.9rem;color:var(--text-muted);font-style:italic;">Geen traits. Klik &ldquo;+ Species Trait&rdquo;.</span>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-title">&#x1F31F; Feats</div>
-    <div id="features-feat"></div>
-    <div style="text-align:center;padding:8px;display:none;" id="features-feat-empty">
-      <span style="font-family:var(--font-body);font-size:0.9rem;color:var(--text-muted);font-style:italic;">Geen feats.</span>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-title" style="justify-content:space-between;">
-      <span>&#x1F5E3;&#xFE0F; Talen</span>
-      <select id="language-add-select" onchange="addLanguageTag(this.value);this.value=''" style="font-family:var(--font-display);font-size:0.58rem;letter-spacing:0.05em;border:1px solid var(--border);border-radius:4px;padding:3px 6px;background:var(--surface);color:var(--text);cursor:pointer;outline:none;">
-        <option value="">+ Taal toevoegen</option>
-        <optgroup label="Standaard">
-          <option>Common</option><option>Common Sign Language</option><option>Dwarvish</option>
-          <option>Elvish</option><option>Giant</option><option>Gnomish</option>
-          <option>Goblin</option><option>Halfling</option><option>Orcish</option>
-        </optgroup>
-        <optgroup label="Zeldzaam">
-          <option>Abyssal</option><option>Celestial</option><option>Deep Speech</option>
-          <option>Draconic</option><option>Druidic</option><option>Infernal</option>
-          <option>Primordial</option><option>Aquan</option><option>Auran</option>
-          <option>Ignan</option><option>Terran</option><option>Sylvan</option>
-          <option>Thieves' Cant</option><option>Undercommon</option>
-        </optgroup>
-      </select>
-    </div>
-    <div id="language-tags" style="display:flex;flex-wrap:wrap;gap:6px;min-height:32px;"></div>
-    <input id="language-custom" class="editable" placeholder="Aangepaste taal..." style="margin-top:8px;font-size:0.85rem;"
-           onkeydown="if(event.key==='Enter'&&this.value.trim()){addLanguageTag(this.value.trim());this.value='';}" >
-    <div style="font-family:var(--font-body);font-size:0.72rem;color:var(--text-muted);margin-top:4px;font-style:italic;">Enter om eigen taal toe te voegen</div>
-  </div>
-
-
-</div>
-
-<!-- === TAB: DICE === -->
-<div id="tab-dice" class="tab-panel">
+<div id="tab-dice" class="tab-panel tab-overlay">
   <div class="card">
     <div class="card-title">&#x1F3B2; Dobbelstenen Roller</div>
     <div class="dice-modifier-row" data-advanced>
@@ -617,7 +698,7 @@
 </div>
 
 <!-- === TAB: NOTES === -->
-<div id="tab-notes" class="tab-panel">
+<div id="tab-notes" class="tab-panel tab-overlay">
   <div class="card">
     <div class="card-title">&#x1F3AD; Persoonlijkheid</div>
     <textarea class="notes-area" id="personality-field" style="min-height:100px;" oninput="saveData()" placeholder="Traits, ideals, bonds, flaws..."></textarea>
@@ -637,7 +718,7 @@
 </div>
 
 <!-- === TAB: LEVEL UP === -->
-<div id="tab-levelup" class="tab-panel">
+<div id="tab-levelup" class="tab-panel tab-overlay">
   <div class="card">
     <div class="card-title">&#x2B06;&#xFE0F; Level Up &mdash; 2024 PHB</div>
     <div id="levelup-content"></div>
@@ -704,13 +785,20 @@
   <div class="modal">
     <div class="modal-title">Spreuk Bewerken</div>
     <div class="feature-modal-grid">
-      <!-- Spell zoekbalk (werkt alleen met lokale server) -->
+      <!-- Spell zoekbalk -->
       <div style="margin-bottom:10px;position:relative;">
         <div class="feature-modal-label">&#x1F50D; Zoek in spellenlijst (253 spells)</div>
-        <input class="feature-modal-input" id="spell-search-input"
-               placeholder="Typ om te zoeken: Fireball, Hold Person, WIS..."
-               oninput="renderSpellSearchResults(this.value)"
-               autocomplete="off">
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input class="feature-modal-input" id="spell-search-input"
+                 placeholder="Typ om te zoeken: Fireball, Hold Person..."
+                 oninput="renderSpellSearchResults(this.value)"
+                 autocomplete="off"
+                 style="flex:1;min-width:0;">
+          <label id="spell-class-filter-label" style="display:flex;align-items:center;gap:4px;font-family:var(--font-display);font-size:0.7rem;color:var(--text-muted);white-space:nowrap;cursor:pointer;user-select:none;">
+            <input type="checkbox" id="spell-class-filter" checked onchange="renderSpellSearchResults(document.getElementById('spell-search-input').value)">
+            <span id="spell-class-filter-text">Mijn klasse</span>
+          </label>
+        </div>
         <div id="spell-search-results"
              style="position:absolute;z-index:999;background:var(--surface2);border:1px solid var(--border);border-radius:6px;max-height:200px;overflow-y:auto;width:100%;box-shadow:0 4px 12px rgba(0,0,0,0.15);"></div>
       </div>
@@ -805,6 +893,22 @@
     <!-- ── COMBAT ── -->
     <div style="font-family:var(--font-display);font-size:0.6rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--accent-gold);margin-bottom:8px;">&#x2694;&#xFE0F; Combat</div>
     <div class="setting-row">
+      <span class="setting-label">&#x23F1;&#xFE0F; Beurt Tracker</span>
+      <div style="font-family:var(--font-body);font-size:0.8rem;color:var(--text-muted);margin-bottom:6px;">Actie / Bonus / Reactie bijhouden. Standaard uit — DM houdt dit bij.</div>
+      <div class="setting-options">
+        <div class="setting-opt" id="beurt-opt-on" onclick="setShowBeurt(true,this)">Aan</div>
+        <div class="setting-opt selected" id="beurt-opt-off" onclick="setShowBeurt(false,this)">Uit</div>
+      </div>
+    </div>
+    <div class="setting-row" style="margin-top:10px;">
+      <span class="setting-label">&#x26A1; Initiative Tracker</span>
+      <div style="font-family:var(--font-body);font-size:0.8rem;color:var(--text-muted);margin-bottom:6px;">Volgorde bijhouden. Standaard uit — DM houdt dit bij.</div>
+      <div class="setting-options">
+        <div class="setting-opt" id="initiative-opt-on" onclick="setShowInitiative(true,this)">Aan</div>
+        <div class="setting-opt selected" id="initiative-opt-off" onclick="setShowInitiative(false,this)">Uit</div>
+      </div>
+    </div>
+    <div class="setting-row" style="margin-top:10px;">
       <span class="setting-label">&#x1F975; Exhaustion Tracker</span>
       <div class="setting-options">
         <div class="setting-opt" id="exhaustion-opt-on" onclick="setShowExhaustion(true,this)">Aan</div>
@@ -939,13 +1043,15 @@
   </div>
 </div>
 
-<script src="js/gamedata.js?v=56"></script>
-<script src="js/loader.js?v=56"></script>
-<script src="js/data.js?v=56"></script>
-<script src="js/logic.js?v=56"></script>
-<script src="js/render.js?v=56"></script>
-<script src="js/settings.js?v=56"></script>
-<script src="js/storage.js?v=56"></script>
+<script src="js/actiondata.js?v=69"></script>
+<script src="js/gamedata.js?v=66"></script>
+<script src="js/loader.js?v=66"></script>
+<script src="js/data.js?v=66"></script>
+<script src="js/logic.js?v=66"></script>
+<script src="js/render.js?v=66"></script>
+<script src="js/settings.js?v=66"></script>
+<script src="js/onboarding.js?v=66"></script>
+<script src="js/storage.js?v=66"></script>
 <!-- PACK MODAL -->
 <div id="pack-modal-backdrop" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;align-items:center;justify-content:center;" onclick="closePackModal(event)">
   <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:0;width:min(360px,92vw);box-shadow:var(--shadow-lg);overflow:hidden;" onclick="event.stopPropagation()">
@@ -960,7 +1066,6 @@
   </div>
 </div>
 
-<script src="js/onboarding.js?v=56"></script>
 <script>
   // Service Worker registreren voor offline gebruik (PWA)
   if('serviceWorker' in navigator){

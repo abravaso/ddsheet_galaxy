@@ -1,0 +1,460 @@
+**⚔️ D&D Companion App**
+
+**Ontwikkelroadmap & Stappenplan**
+
+*Versie 71+ • Gebaseerd op PHB 2024 • 6 spelers + DM*
+
+**📌 Visie & Doel**
+
+*De app is een snelle, betrouwbare referentietool die je karakter
+bijhoudt --- geen spelsimulator. Tijdens een sessie wil je razendsnel
+kunnen checken: wat zijn mijn modifiers, wat kan ik doen, wat doet deze
+condition met mijn beurt? De app staat het spel bij zonder het over te
+nemen.*
+
+**Kernprincipes:**
+
+• Snel opzoeken gaat voor alles --- zo min mogelijk taps/scrolls
+
+• Dobbelstenen rollen gebeurt fysiek aan tafel, niet in de app
+
+• Standaard simpel, uitbreidbaar via instellingen voor gevorderde
+spelers
+
+• Werkt goed op telefoon, tablet en browser
+
+• PHB 2024 regels zijn leidend --- altijd correct boven uitgebreid
+
+---
+
+**🗂️ Tabstructuur (huidig — v70)**
+
+  -------------------------------------------------------------------------------
+  Tab       Naam               Inhoud                         Gebruik
+  --------- ------------------ ------------------------------ -------------------
+  1         🧙 Karakter        Ability scores + modifiers,    Altijd — elke
+                               saving throws, skills,         check die de DM
+                               passieve perception,           vraagt
+                               proficiency bonus, talen,
+                               features, wapens, HP tracker
+
+  2         ⚔️ Actie           Action/Bonus/Reaction per      Tijdens gevecht
+                               klasse, class resources,       — voor je beurt
+                               actie-economie tracker,
+                               "Wat kan ik doen?"-overzicht,
+                               conditions + beurt-impact
+
+  3         🎒 Inventory       Gedeeld (groepsgeld + items)   Buiten gevecht
+                               + Persoonlijk (eigen gear,     — items
+                               tools, munten, packs)          pakken/bijhouden
+
+  4         ✨ Spreuken        Spell slots bijhouden,         Tijdens gevecht
+                               spells raadplegen.             of rustmomenten
+                               Alleen voor casters.
+  -------------------------------------------------------------------------------
+
+**Altijd zichtbaar (sticky bovenin — v70):**
+
+• HP teller met kleurcodering — klikken navigeert naar HP tracker
+
+• Actieve conditions als gekleurde badges — tikken opent beurt-impact popup
+
+**Via instellingen aan/uit:**
+
+⚙️ Exhaustion tracker
+⚙️ Active Effects paneel
+⚙️ Death Saving Throws
+⚙️ Weapon Mastery kolom
+⚙️ Spreuken tab (handmatige override naast auto-hide)
+⚙️ Electrum (EP)
+⚙️ Koper (CP) & Platina (PP)
+⚙️ Beurt-tracker (initiative/beurt volgorde)
+⚙️ Initiative display
+
+---
+
+**📋 Volledige Scopelijst**
+
+*Status per categorie en taak.*
+
+**A. UI Herstructurering**
+
++-----+---------------------------------------------+------------------+
+| #   | Taak                                        | Status           |
++=====+=============================================+==================+
+| A1  | Nieuwe 4-tabs structuur bouwen              | ✅ Voltooid v68  |
+|     | (Karakter / Actie / Inventory / Spells)     |                  |
++-----+---------------------------------------------+------------------+
+| A2  | Tab 1 — Karakter: abilities, saving throws, | ✅ Voltooid v68  |
+|     | skills, passieve scores, talen, features,   |                  |
+|     | wapens, HP — alles op één scherm            |                  |
++-----+---------------------------------------------+------------------+
+| A3  | Tab 2 — Actie: action/bonus/reaction        | ✅ Voltooid v69  |
+|     | overzicht per klasse + alle 12 PHB 2024     |                  |
+|     | klassen, gefilterd op level                 |                  |
++-----+---------------------------------------------+------------------+
+| A4  | Conditions koppelen aan beurt-uitleg:       | ✅ Voltooid v70  |
+|     | popup per condition met wat je WEL/NIET     |                  |
+|     | kunt doen (alle 14 PHB 2024 conditions)     |                  |
++-----+---------------------------------------------+------------------+
+| A5  | Inventory splitsen: gedeeld (groep) +       | ✅ Voltooid v70  |
+|     | persoonlijk — groepsgeld apart              |                  |
++-----+---------------------------------------------+------------------+
+| A6  | Spells tab alleen zichtbaar voor casters;   | ✅ Voltooid v70  |
+|     | auto-hide + handmatige override             |                  |
++-----+---------------------------------------------+------------------+
+| A7  | HP teller altijd sticky bovenin zichtbaar   | ✅ Voltooid v70  |
+|     | op alle tabs, met kleurcodering             |                  |
++-----+---------------------------------------------+------------------+
+| A8  | Actieve conditions als badges bovenin,      | ✅ Voltooid v70  |
+|     | klikbaar voor beurt-impact info             |                  |
++-----+---------------------------------------------+------------------+
+| A9  | Instellingen: geavanceerde functies         | ✅ Voltooid v60  |
+|     | gegroepeerd per categorie (Weergave,        |                  |
+|     | Combat, Spreuken, Munten, Karakterbeheer)   |                  |
++-----+---------------------------------------------+------------------+
+
+**B. Character Creation (Onboarding Wizard)**
+
++-----+---------------------------------------------+------------------+
+| #   | Taak                                        | Status           |
++=====+=============================================+==================+
+| B1  | Ability score bonussen (+2/+1) automatisch  | ✅ Voltooid v65  |
+|     | doorvoeren vanuit achtergrond               |                  |
++-----+---------------------------------------------+------------------+
+| B2  | BACKGROUND_ABILITIES data: alle 15          | ✅ Voltooid v65  |
+|     | achtergronden correct in gamedata.js        |                  |
++-----+---------------------------------------------+------------------+
+| B3  | Background skills automatisch in skillProf  | ✅ Voltooid v65  |
+|     | verwerken bij karakter aanmaken             |                  |
++-----+---------------------------------------------+------------------+
+| B4  | BACKGROUND_SKILLS data: alle 15             | ✅ Voltooid v65  |
+|     | achtergronden correct in gamedata.js        |                  |
++-----+---------------------------------------------+------------------+
+| B5  | Talen stap in wizard: Common automatisch    | ✅ Voltooid v65  |
+|     | + 2 vrije taalkeuzes + species-taal         |                  |
++-----+---------------------------------------------+------------------+
+| B6  | Wizard volgorde: achtergrond vóór ability   | ✅ Voltooid v65  |
+|     | scores (PHB 2024 volgorde)                  |                  |
++-----+---------------------------------------------+------------------+
+| B7  | Ability score stap toont background         | ✅ Voltooid v65  |
+|     | bonussen live (+2/+1 zichtbaar)             |                  |
++-----+---------------------------------------------+------------------+
+| B8  | Starting equipment keuze in wizard          | ✅ Voltooid v45  |
+|     | (Optie A items / Optie B goud)              |                  |
++-----+---------------------------------------------+------------------+
+| B9  | Achtergrond tool proficiency keuze          | ✅ Voltooid v55  |
+|     | in wizard (bg-tools stap)                   |                  |
++-----+---------------------------------------------+------------------+
+| B10 | Achtergrond equipment stap in wizard        | ✅ Voltooid v55  |
+|     | (alle 16 achtergronden, A of B keuze)       |                  |
++-----+---------------------------------------------+------------------+
+| B11 | Drie methoden voor ability scores:          | ✅ Voltooid v46  |
+|     | Standard Array / Point Buy / Dice Rolling   |                  |
++-----+---------------------------------------------+------------------+
+| B12 | Tool proficiency keuze in wizard            | ✅ Voltooid v44  |
+|     | (klasse-tools, Bard instrumenten, Monk)     |                  |
++-----+---------------------------------------------+------------------+
+
+**C. Level-Up Wizard**
+
++-----+---------------------------------------------+------------------+
+| #   | Taak                                        | Status           |
++=====+=============================================+==================+
+| C1  | ASI daadwerkelijk doorvoeren op ability     | ✅ Voltooid v66  |
+|     | scores in state; verplichte keuze vóór      |                  |
+|     | level up                                    |                  |
++-----+---------------------------------------------+------------------+
+| C2  | CLASS_FEATURES_2024 uitgebreid naar         | ✅ Voltooid v67  |
+|     | level 10 voor alle 12 klassen               |                  |
++-----+---------------------------------------------+------------------+
+| C3  | Fighter ASI levels correct                  | ✅ Voltooid v66  |
+|     | (4, 6, 8, 12, 14, 16 — PHB 2024)           |                  |
++-----+---------------------------------------------+------------------+
+| C4  | Rogue ASI levels correct                    | ✅ Voltooid v66  |
+|     | (4, 8, 10, 12, 16 — PHB 2024)              |                  |
++-----+---------------------------------------------+------------------+
+| C5  | Barbarian Rage scaling correct              | ✅ Voltooid v66  |
+|     | (uses + damage per level)                   |                  |
++-----+---------------------------------------------+------------------+
+| C6  | Fighter Second Wind: 2 uses op level 1      | ✅ Voltooid v66  |
+|     | (PHB 2024), scaling weergegeven in wizard   |                  |
++-----+---------------------------------------------+------------------+
+| C7  | Monk: Ki Points hernoemd naar Focus Points  | ✅ Voltooid v66  |
+|     | (PHB 2024 terminologie)                     |                  |
++-----+---------------------------------------------+------------------+
+| C8  | Paladin: Lay on Hands is Bonus Action       | ✅ Voltooid v66  |
+|     | (niet Actie — PHB 2024 wijziging)           |                  |
++-----+---------------------------------------------+------------------+
+| C9  | Cleric level 5: Sear Undead (correcte naam) | ✅ Voltooid v66  |
++-----+---------------------------------------------+------------------+
+| C10 | Sorcerer: Innate Sorcery beschrijving       | ✅ Voltooid v66  |
+|     | correct (+1 spell save DC + advantage)      |                  |
++-----+---------------------------------------------+------------------+
+| C11 | Handgeschreven level-up wizard data         | ✅ Voltooid v23  |
+|     | voor alle 12 klassen (levels 2–10)          |                  |
++-----+---------------------------------------------+------------------+
+| C12 | Hit Dice tracker + interactieve Short Rest  | ✅ Voltooid v61  |
+|     | (roll per die, annuleren, Long Rest herstel)|                  |
++-----+---------------------------------------------+------------------+
+| C13 | Species features: Proficiency Bonus         | ⬜ Optioneel     |
+|     | scaling voor maxUses (Dragonborn etc.)      |                  |
++-----+---------------------------------------------+------------------+
+
+**D. PHB 2024 Correctheid (Acties & Features)**
+
++-----+---------------------------------------------+------------------+
+| #   | Taak                                        | Status           |
++=====+=============================================+==================+
+| D1  | Actie-tab: Action opties per klasse         | ✅ Voltooid v69  |
+|     | correct en volledig (alle 12 klassen)       |                  |
++-----+---------------------------------------------+------------------+
+| D2  | Actie-tab: Bonus Action opties per klasse   | ✅ Voltooid v69  |
+|     | correct, incl. "ook Bonus Action" badges     |                  |
+|     | op universele acties (Dash, Hide etc.)      |                  |
++-----+---------------------------------------------+------------------+
+| D3  | Actie-tab: Reaction opties per klasse       | ✅ Voltooid v69  |
+|     | correct (Opportunity Attack + klasse-        |                  |
+|     | specifieke reacties)                        |                  |
++-----+---------------------------------------------+------------------+
+| D4  | Conditions: volledige PHB 2024 definitie    | ✅ Voltooid v38  |
+|     | als tooltips (alle 17 conditions)            |                  |
++-----+---------------------------------------------+------------------+
+| D5  | Condition impact op beurt: popup toont      | ✅ Voltooid v70  |
+|     | exact wat je WEL/NIET kunt doen per         |                  |
+|     | condition (14 PHB 2024 conditions)          |                  |
++-----+---------------------------------------------+------------------+
+| D6  | Exhaustion: PHB 2024 mechaniek volledig     | ✅ Voltooid v42  |
+|     | (−2/level op d20 rolls, speed reductie,     |                  |
+|     | doorgerekend in saves/skills/attacks)       |                  |
++-----+---------------------------------------------+------------------+
+| D7  | Alle 48 subklasses uitgewerkt               | ✅ Voltooid v22  |
+|     | (12 klassen × 4 subklasses, PHB 2024)       |                  |
++-----+---------------------------------------------+------------------+
+| D8  | Combat resource trackers voor alle klassen  | ✅ Voltooid v67  |
+|     | (Cleric, Ranger, Sorcerer, Bard hadden      |                  |
+|     | eerder geen trackers)                       |                  |
++-----+---------------------------------------------+------------------+
+| D9  | Armor-selectie met automatische AC-         | ✅ Voltooid v40  |
+|     | berekening (alle 13 PHB 2024 armors,        |                  |
+|     | Unarmored Defense voor Barbarian/Monk)      |                  |
++-----+---------------------------------------------+------------------+
+| D10 | Weapon Mastery: automatisch invullen uit    | ✅ Voltooid v45  |
+|     | wapen-database (44 PHB 2024 wapens)         |                  |
++-----+---------------------------------------------+------------------+
+| D11 | Subclass features PHB 2024 audit:           | ✅ Voltooid v71  |
+|     | Berserker Frenzy, Zealot Warrior of Gods,   |                  |
+|     | War Domain Spells/Priest/Blessing/Guided    |                  |
+|     | Strike, Gloom Stalker Spells/Dread          |                  |
+|     | Ambusher, Oath of Glory Peerless Athlete    |                  |
++-----+---------------------------------------------+------------------+
+| D12 | Class features PHB 2024 audit:              | ✅ Voltooid v71  |
+|     | Ranger Favored Enemy + Deft Explorer,       |                  |
+|     | Wizard Scholar verwijderd, Monk Uncanny     |                  |
+|     | Metabolism, Cleric CD recharge, Sorcerer    |                  |
+|     | Innate Sorcery (Bonus Action)               |                  |
++-----+---------------------------------------------+------------------+
+| D13 | Actiondata PHB 2024 audit:                  | ✅ Voltooid v71  |
+|     | Sorcerer/Ranger/Wizard action types,        |                  |
+|     | Sear Undead beschrijving, Sculpt Spells     |                  |
++-----+---------------------------------------------+------------------+
+| D14 | Background data audit:                      | ✅ Voltooid v71  |
+|     | Artisan skills fix, Scribe toevoegen        |                  |
++-----+---------------------------------------------+------------------+
+
+**E. Inventory & Equipment**
+
++-----+---------------------------------------------+------------------+
+| #   | Taak                                        | Status           |
++=====+=============================================+==================+
+| E1  | PHB 2024 itemdatabase (177 items)           | ✅ Voltooid v47  |
+|     | met zoekbalk + categorie-filter             |                  |
++-----+---------------------------------------------+------------------+
+| E2  | Itembeschrijvingen inline uitklapbaar        | ✅ Voltooid v49  |
+|     | in inventory                                |                  |
++-----+---------------------------------------------+------------------+
+| E3  | Drankjes: 🧪 markering + drink-knop +       | ✅ Voltooid v36  |
+|     | HP healing + qty aftrek                     |                  |
++-----+---------------------------------------------+------------------+
+| E4  | Thrown weapons als ammo-teller              | ✅ Voltooid v45  |
+|     | (🏹 kolom in wapentabel)                    |                  |
++-----+---------------------------------------------+------------------+
+| E5  | Achtergrond equipment correcties            | ✅ Voltooid v59  |
+|     | (tool als gear, boektypes, Wayfarer fix)    |                  |
++-----+---------------------------------------------+------------------+
+| E6  | Tool info-kaart uitklapbaar in Inventory    | ✅ Voltooid v44  |
+|     | met inline dice roller per actie            |                  |
++-----+---------------------------------------------+------------------+
+| E7  | Weapon/armor proficiencies display          | ✅ Voltooid v44  |
+|     | per klasse in Inventory tab                 |                  |
++-----+---------------------------------------------+------------------+
+| E8  | Extra tools dropdown (zonder proficiency)   | ✅ Voltooid v44  |
++-----+---------------------------------------------+------------------+
+| E9  | Inventory splitsen: gedeeld + persoonlijk   | ✅ Voltooid v70  |
+|     | (zie ook A5)                                |                  |
++-----+---------------------------------------------+------------------+
+
+**F. Combat & Dice**
+
++-----+---------------------------------------------+------------------+
+| #   | Taak                                        | Status           |
++=====+=============================================+==================+
+| F1  | Actie-economie tracker: Actie / Bonus /     | ✅ Voltooid v27  |
+|     | Reactie / Beweging — "Volgende beurt" reset |                  |
++-----+---------------------------------------------+------------------+
+| F2  | "Wat kan ik doen?" overzicht paneel         | ✅ Voltooid v28  |
+|     | (spell slots, class resources, feat         |                  |
+|     | resources — live bijgewerkt)               |                  |
++-----+---------------------------------------------+------------------+
+| F3  | HP Undo-stack (max 10 stappen)              | ✅ Voltooid v26  |
++-----+---------------------------------------------+------------------+
+| F4  | HP animatie (rood bij schade, groen heal)   | ✅ Voltooid v26  |
++-----+---------------------------------------------+------------------+
+| F5  | Temp HP doorrekening in schade              | ✅ Voltooid v42  |
+|     | (eerst temp, dan echte HP)                  |                  |
++-----+---------------------------------------------+------------------+
+| F6  | Concentratie-herinnering bij schade         | ✅ Voltooid v64  |
+|     | (DC berekend, CON mod getoond,              |                  |
+|     | War Caster/Resilient detectie)              |                  |
++-----+---------------------------------------------+------------------+
+| F7  | Wapen schade roller in wapentabel           | ✅ Voltooid v26  |
++-----+---------------------------------------------+------------------+
+| F8  | Skill-klik-to-roll (klik skill → d20+mod)  | ✅ Voltooid v26  |
++-----+---------------------------------------------+------------------+
+| F9  | Initiative tracker met combatanten-lijst    | ✅ Voltooid v18  |
++-----+---------------------------------------------+------------------+
+| F10 | Spell filter op actietype (Actie /          | ✅ Voltooid v35  |
+|     | Bonus / Reactie)                            |                  |
++-----+---------------------------------------------+------------------+
+| F11 | Upcast knop met slot-keuze dropdown         | ✅ Voltooid v13  |
++-----+---------------------------------------------+------------------+
+| F12 | Active Effects paneel met doorrekening      | ✅ Voltooid v14  |
+|     | in attack rolls, saves en AC                |                  |
++-----+---------------------------------------------+------------------+
+| F13 | Death Saving Throws tracker                 | ✅ Voltooid v12  |
++-----+---------------------------------------------+------------------+
+
+**G. Feats & Proficiencies**
+
++-----+---------------------------------------------+------------------+
+| #   | Taak                                        | Status           |
++=====+=============================================+==================+
+| G1  | Feat zoekbalk: 51 PHB 2024 feats            | ✅ Voltooid v16  |
+|     | (10 Origin + 41 General)                    |                  |
++-----+---------------------------------------------+------------------+
+| G2  | Origin Feat automatisch laden bij           | ✅ Voltooid v16  |
+|     | achtergrond keuze                           |                  |
++-----+---------------------------------------------+------------------+
+| G3  | Feat-bonus doorrekening: Alert, Tough,      | ✅ Voltooid v41  |
+|     | Observant, GWM, Sharpshooter etc.           |                  |
++-----+---------------------------------------------+------------------+
+| G4  | Passieve scores kaart (Perception,          | ✅ Voltooid v41  |
+|     | Investigation, Insight — live bijgewerkt)   |                  |
++-----+---------------------------------------------+------------------+
+| G5  | Feat Resources in Combat tab                | ✅ Voltooid v15  |
++-----+---------------------------------------------+------------------+
+
+**H. Overige & Kwaliteit**
+
++-----+---------------------------------------------+------------------+
+| #   | Taak                                        | Status           |
++=====+=============================================+==================+
+| H1  | JSON export/import als primaire opslag      | ✅ Voltooid v21  |
++-----+---------------------------------------------+------------------+
+| H2  | Multi-karakter slots via instellingen       | ✅ Voltooid      |
++-----+---------------------------------------------+------------------+
+| H3  | PWA — offline installeerbaar                | ✅ Voltooid v30  |
+|     | (iOS + Android, service worker)             |                  |
++-----+---------------------------------------------+------------------+
+| H4  | Printweergave / PDF export                  | ✅ Voltooid v19  |
++-----+---------------------------------------------+------------------+
+| H5  | Mobiele compatibiliteit — audit             | ✅ Voltooid v54  |
+|     | (touch targets, iOS Safari, flex-wrap)      |                  |
++-----+---------------------------------------------+------------------+
+| H6  | Tab-wissel scrollt naar boven               | ✅ Voltooid v57  |
++-----+---------------------------------------------+------------------+
+| H7  | Validatielaag: waarschuwingsbanner          | ✅ Voltooid v39  |
+|     | bij ontbrekende karakter-info               |                  |
++-----+---------------------------------------------+------------------+
+| H8  | Reset karakter ruimt karakterlijst op       | ✅ Voltooid v58  |
++-----+---------------------------------------------+------------------+
+| H9  | Rest-samenvatting pop-up na Short/Long Rest | ✅ Voltooid v43  |
++-----+---------------------------------------------+------------------+
+| H10 | Dice roller history (20 worpen, kleuren,    | ✅ Voltooid v10  |
+|     | Natural 20/1 markering)                     |                  |
++-----+---------------------------------------------+------------------+
+| H11 | Speed auto-invullen bij ras-keuze           | ✅ Voltooid v38  |
+|     | (PHB 2024 waarden per ras)                  |                  |
++-----+---------------------------------------------+------------------+
+
+---
+
+**🚀 Versie-overzicht (afgerond)**
+
++-----+---------------------------------------------------+-------------+
+| Ver | Wat gedaan                                        | Status      |
++=====+===================================================+=============+
+| v65 | Character Creation correctheid                    | ✅ VOLTOOID |
+|     | B1-B7: wizard volgorde, background data,          |             |
+|     | ability bonussen, skills, talen                   |             |
++-----+---------------------------------------------------+-------------+
+| v66 | Level-Up correctheid                              | ✅ VOLTOOID |
+|     | C1-C10: ASI doorvoeren, Focus Points, Sear        |             |
+|     | Undead, Second Wind, Rage scaling, Lay on Hands   |             |
++-----+---------------------------------------------------+-------------+
+| v67 | CLASS_FEATURES database uitbreiden                | ✅ VOLTOOID |
+|     | C2: alle 12 klassen naar level 10, combat         |             |
+|     | resource trackers voor alle klassen               |             |
++-----+---------------------------------------------------+-------------+
+| v68 | Nieuwe UI tabstructuur                            | ✅ VOLTOOID |
+|     | A1-A2: 4 tabs, Karakter alles op één scherm,     |             |
+|     | overlay panels (Level Up, Dice, Notities), A9     |             |
++-----+---------------------------------------------------+-------------+
+| v69 | Actie-tab & acties per klasse                     | ✅ VOLTOOID |
+|     | A3, D1-D3: action/bonus/reaction per klasse,      |             |
+|     | "ook Bonus Action" badges op universele acties    |             |
++-----+---------------------------------------------------+-------------+
+| v70 | Sticky balk + conditions impact + spells          | ✅ VOLTOOID |
+|     | A4-A8: HP sticky, condition badges, condition     |             |
+|     | impact popup, spells auto-hide, gedeeld inventory |             |
++-----+---------------------------------------------------+-------------+
+| v71 | PHB 2024 correctheidsaudit (21 fixes)             | ✅ VOLTOOID |
+|     | D11-D14: subclass features, class features,       |             |
+|     | actiondata, background data — alle geverifieerd   |             |
+|     | tegen PHB 2024 PDF                                |             |
++-----+---------------------------------------------------+-------------+
+
+---
+
+**📌 Openstaand / Optioneel**
+
++-----+---------------------------------------------+------------------+
+| #   | Taak                                        | Status           |
++=====+=============================================+==================+
+| C13 | Species features Proficiency Bonus scaling  | ⬜ Optioneel     |
+|     | (Dragonborn Breath, Goliath etc.)           |                  |
++-----+---------------------------------------------+------------------+
+| U1  | UX: Spell filter op Concentration           | ✅ Voltooid v71  |
+|     | (handig als je al concentreert)              |                  |
++-----+---------------------------------------------+------------------+
+| U2  | UX: Feature beschrijvingen inkorten         | ⬜ Optioneel     |
+|     | (korte samenvatting + "meer lezen" toggle)  |                  |
++-----+---------------------------------------------+------------------+
+| U3  | UX: Inventory zoekbalk clear-knop           | ✅ Was al aanw.  |
++-----+---------------------------------------------+------------------+
+| U4  | UX: Offline indicator in header             | ⬜ Optioneel     |
++-----+---------------------------------------------+------------------+
+| U5  | Spell zoeken: klassefilter + browse-modus   | ✅ Voltooid v71  |
+|     | ("Mijn klasse" checkbox in spell modal)      |                  |
++-----+---------------------------------------------+------------------+
+|     | PHB 2024 finetuning die uit gebruik         | ⬜ Doorlopend    |
+|     | naar voren komen (meldingen van tafel)      |                  |
++-----+---------------------------------------------+------------------+
+
+---
+
+**Legenda**
+
+  ✅ Voltooid en werkend   🟡 Aanpassen/corrigeren   🔴 Ontbreekt   ⬜ Optioneel/later
+
+*Huidige versie: v71 • PHB 2024 is altijd leidend • Changelog bijgehouden per versie*
